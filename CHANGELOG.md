@@ -2,6 +2,14 @@
 
 What changed in each release of Alpline. Newest first.
 
+## 1.4.2 (December 2026)
+
+Alpline has moved to a new home: <https://github.com/lieka-aphelym/Alp-line>. The app itself works as in 1.4.1.
+
+- **New address** for downloads, the online demo (<https://lieka-aphelym.github.io/Alp-line/>) and issues. The
+  installer's link and the demo's download button point there.
+- The old repository stays online, read-only, with the source of every 1.x release published there.
+
 ## 1.4.1 (December 2026)
 
 The places page on a phone, as it looked with twenty places: the names of nearby places piled up into an unreadable
