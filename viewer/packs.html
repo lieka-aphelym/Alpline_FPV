@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070907">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Alpline battery packs</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/packs.css">
+<link rel="stylesheet" href="css/pro.css">
+<link rel="stylesheet" href="css/pages.css">
+<script src="/api/mode.js"></script>
+<script src="js/core/theme.js"></script>
+</head>
+<body class="packsPage subpage">
+<header id="topbar">
+  <h1 title="Alpline">Alpline <small>battery packs</small></h1>
+  <span class="grow"></span>
+  <nav id="modes" aria-label="Pages">
+    <a class="mode" href="map.html" title="Your places"><span class="k">0</span><span class="w">Places</span></a>
+    <a class="mode" href="index.html?mode=prepare" title="Can I fly here? Video reach, no-fly zones, my setup"><span class="k">1</span><span class="w">Prepare</span></a>
+    <a class="mode" href="index.html?mode=fly" title="The field page: radio, recording, GPS, battery, warnings"><span class="k">2</span><span class="w">Fly</span></a>
+    <a class="mode" href="index.html?mode=review" title="Your flights: replay, readouts, pack"><span class="k">3</span><span class="w">Review</span></a>
+  </nav>
+  <span class="grow"></span>
+</header>
+<main>
+  <h2 class="pageTitle">Battery packs</h2>
+  <p class="lead">Each flight with battery data (blackbox, or radio logs with RxBt / Curr) measures the pack: how much it
+    gave, how low the cells went and its internal resistance. Say which pack flew each flight and Alpline follows every
+    pack's health, how long it lasts at your flying, and flags the tired ones.</p>
+
+  <div class="lbl">Your packs <button id="newPack" class="small">+ New pack</button></div>
+  <div id="packForm" class="pkForm hidden">
+    <input type="hidden" id="pfId">
+    <label>name <input id="pfName" maxlength="40" spellcheck="false" placeholder="pack 1"></label>
+    <label>cells <select id="pfCells"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option></select></label>
+    <label>capacity <input id="pfCap" type="number" min="100" max="30000" step="50" value="1300"> mAh</label>
+    <label title="LiPo: 4.2 V full, keep above 3.5 V, LiPo HV: 4.35 V full, Li-ion (18650 / 21700): goes down to about 3.0 V">type <select id="pfChem"><option value="lipo" selected>LiPo</option><option value="lihv">LiPo HV</option><option value="liion">Li-ion</option></select></label>
+    <label class="wide">note <input id="pfNote" maxlength="200" placeholder="brand, bought where, …"></label>
+    <label><input type="checkbox" id="pfRetired"> retired</label>
+    <div class="row"><button id="pfSave" class="primary">Save</button><button id="pfCancel">Cancel</button>
+      <button id="pfDelete" class="danger hidden" title="The flights stay; they just lose their pack">Delete this pack</button>
+      <span id="pfMsg" class="small bad"></span></div>
+  </div>
+  <div id="packs"></div>
+
+  <div id="detail" class="hidden">
+    <div class="lbl" id="dTitle">Pack</div>
+    <div class="pkGrid">
+      <div><div class="sub">resistance per cell over its flights (mΩ)</div><canvas id="dTrend" class="pkCanvas"></canvas></div>
+      <div id="dText" class="small"></div>
+    </div>
+    <div class="sub" style="margin-top:12px">notes: what happened to this pack</div>
+    <div id="dNotes"></div>
+    <div class="pkForm noteForm">
+      <label>what <select id="nKind"><option value="crash">Crash / hard landing</option><option value="puffed">Puffed / swollen</option><option value="damage">Damaged wrap, leads or plug</option><option value="deep">Over-discharged</option><option value="hot">Came back hot</option><option value="cold">Flown in the cold</option><option value="storage">Left full / not at storage</option><option value="repair">Repaired (plug, wrap)</option><option value="other">Other</option></select></label>
+      <label>day <input id="nWhen" type="date"></label>
+      <label>flight <select id="nFlight"><option value="">(none)</option></select></label>
+      <label class="wide">remark <input id="nText" maxlength="500" placeholder="e.g. tree at 40 km/h, wrap torn near the balance lead"></label>
+      <div class="row"><button id="nAdd" class="primary">Add the note</button><span id="nMsg" class="small bad"></span></div>
+    </div>
+  </div>
+
+  <div class="lbl">Flights <span class="filters"><button data-f="all" class="on">All</button><button data-f="none">Without a pack</button></span></div>
+  <div id="flights"></div>
+  <div id="flight" class="hidden">
+    <div class="sub" id="fTitle"></div>
+    <div class="legend pkLegend"><span><i style="background:var(--t-acc)"></i>V/cell under load</span><span><i class="dash"></i>V/cell resting (estimate)</span>
+      <span><i style="background:#4cc9f0"></i>current (A)</span><span><i style="background:#b388ff"></i>throttle</span></div>
+    <div class="pkGrid wideLeft">
+      <canvas id="fChart" class="pkCanvas tall"></canvas>
+      <div><div class="sub">sag vs current</div><canvas id="fSag" class="pkCanvas"></canvas></div>
+    </div>
+  </div>
+
+  <div class="lbl">Older flights</div>
+  <div class="small"><p class="muted">Flights downloaded before the battery analysis have no battery data yet. The blackbox files of every
+    download are kept in <code>logs/blackbox/</code>: read them again, no drone needed.</p>
+    <button id="rescan">Read battery from saved logs</button>
+    <div id="rescanLog" class="bbLog small hidden" style="margin-top:8px"></div></div>
+
+  <div class="lbl">Charger check</div>
+  <div id="charger" class="small"></div>
+</main>
+<script type="module" src="js/battery/packs.js"></script>
+</body>
+</html>

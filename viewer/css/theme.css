@@ -1,0 +1,442 @@
+/* fpv3d: dark / light themes, angular and data-oriented.
+   Chosen with the [dark] / [light] switch in the header (remembered per browser).
+   Loaded after style.css / map.css; only colours, shapes and type change, never layout logic. */
+
+:root, :root[data-theme="dark"] {
+  --t-bg: #07090c;          /* panels */
+  --t-bg2: #10141a;         /* inputs, blocks */
+  --t-bg3: #171c24;         /* hover */
+  --t-fg: #f2f5f8;          /* text */
+  --t-fg2: #b7c1ce;         /* labels */
+  --t-rule: #2a313c;        /* hairlines */
+  --t-rule2: #68737f;       /* control borders: 3.5:1 or more on every panel shade (WCAG 1.4.11) */
+  --t-acc: #ffd60a;         /* accent: OSD yellow */
+  --t-acc-fg: #000;         /* text on accent */
+  --t-shadow: 0 2px 12px rgba(0,0,0,.45);
+  --text: var(--t-fg); --muted: var(--t-fg2); --line: var(--t-rule); --accent: var(--t-acc); --panel: var(--t-bg);
+}
+:root[data-theme="light"] {
+  --t-bg: #ffffff;
+  --t-bg2: #f1f3f6;
+  --t-bg3: #e4e8ed;
+  --t-fg: #0a0c0f;
+  --t-fg2: #3b4552;
+  --t-rule: #c9ced6;
+  --t-rule2: #6f7988;       /* 3.5:1 or more, hover shade included */
+  --t-acc: #d52b1e;         /* accent: Swiss red */
+  --t-acc-fg: #fff;
+  --t-shadow: 0 2px 14px rgba(0,0,0,.28);
+  --ok: #0a8a3a; --warn: #a86400; --bad: #8c0a16;   /* danger is a darker crimson so it never looks like 'selected' */
+}
+
+:root { --c-cur: #4cc9f0; --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "Roboto Mono", monospace; font-size: 14px; }
+
+/* ---------- surfaces: opaque, square ---------- */
+#panel, #hud, #timeline, #pick, #profile, #simLive, #videoHead, #vTimes, .leaflet-tooltip.tip {
+  background: var(--t-bg) !important; color: var(--t-fg); border: 1px solid var(--t-rule2) !important;
+  border-radius: 0 !important; backdrop-filter: none !important; box-shadow: var(--t-shadow);
+}
+#panel *, #hud *, #timeline *, #profile *, #pick * { border-radius: 0 !important; }
+.leaflet-tooltip.tip { color: var(--t-fg) !important; }
+
+/* ---------- rail: text tabs with an accent bar ---------- */
+.rail { background: var(--t-bg2) !important; border-right: 1px solid var(--t-rule) !important; padding: 0 !important; gap: 0 !important; }
+.rail button, #panel .rail button { border: 0 !important; border-left: 3px solid transparent !important; padding: 10px 0 9px !important; background: none !important; }
+.rail button span { color: var(--t-fg2) !important; font: 600 12px/1 var(--mono) !important; letter-spacing: .3px; }
+#panel .rail button:hover, .rail button:hover { background: var(--t-bg3) !important; }
+#panel .rail button.on, .rail button.on { border-left-color: var(--t-acc) !important; background: var(--t-bg) !important; }
+.rail button.on span { color: var(--t-fg) !important; }
+.rail .railCollapse { font: 11px var(--mono) !important; color: var(--t-fg2) !important; }
+
+/* ---------- type ---------- */
+#panel h1 { font: 700 15px var(--mono); letter-spacing: .5px; text-transform: uppercase; }
+#pbody h2 { display: flex; align-items: center; gap: 8px; font: 700 12px var(--mono) !important; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--t-fg) !important; margin: 0 0 8px; }
+#pbody h2::after { content: ''; flex: 1; height: 1px; background: var(--t-rule); }
+#pbody h2 .muted { font-weight: 400; color: var(--t-fg2) !important; }
+#pbody section { border-top: 0 !important; padding-top: 12px; margin-top: 4px; }
+.muted { color: var(--t-fg2) !important; }
+#sceneInfo { font-size: 13px; color: var(--t-fg2); border-left: 2px solid var(--t-rule2); padding-left: 7px; margin: 6px 0 2px; }
+output, .r, #lnkRange0, #lnkRange1, #lnkRange2, #lnkRange3, #clock { font-family: var(--mono) !important; font-variant-numeric: tabular-nums; }
+.lite { color: var(--t-acc) !important; border: 1px solid var(--t-acc) !important; border-radius: 0 !important; font-family: var(--mono); }
+
+/* the data credits in the scene's info box: one line until it is clicked */
+details.credits { margin-top: 3px; }
+details.credits > summary { cursor: pointer; list-style: none; color: var(--t-fg2); }
+details.credits > summary::-webkit-details-marker { display: none; }
+details.credits > summary::before { content: "▸ "; }
+details.credits[open] > summary::before { content: "▾ "; }
+details.credits > summary:hover { color: var(--t-fg); }
+details.credits p { margin: 3px 0 0 12px; }
+
+/* ---------- summary = readout ---------- */
+.summary { background: var(--t-bg2) !important; border: 1px solid var(--t-rule) !important; border-left: 3px solid var(--t-acc) !important;
+  border-radius: 0 !important; color: var(--t-fg) !important; font-size: 13px; }
+.summary b { font-family: var(--mono); font-weight: 700; color: var(--t-acc); }
+:root[data-theme="dark"] .summary b, :root:not([data-theme]) .summary b { color: var(--t-acc); }
+
+/* ---------- controls ---------- */
+#panel select, #panel button, #panel input[type=number], #panel input:not([type]), #panel input[type=search], .renbox input,
+.mappage input, #timeline select, #timeline button, #profile button, #hud button, code {
+  background: var(--t-bg2) !important; color: var(--t-fg) !important; border: 1px solid var(--t-rule2) !important; border-radius: 0 !important;
+}
+#panel select:hover, #panel button:hover { background: var(--t-bg3) !important; }
+#panel button, #timeline button, #hud button { font-family: var(--mono); font-size: 13px; }
+#panel button.primary, .mappage button.primary { background: var(--t-acc) !important; color: var(--t-acc-fg) !important; border-color: var(--t-acc) !important; font-weight: 700; }
+.rail button { font-family: inherit; }
+input[type=checkbox], input[type=radio] { accent-color: var(--t-acc); width: 15px; height: 15px; }
+input[type=range] { accent-color: var(--t-acc); }
+:focus-visible { outline: 2px solid var(--t-acc) !important; outline-offset: 1px; }
+a, .navlink { color: var(--t-acc) !important; font-family: var(--mono); }
+details.adv { border-top: 1px dashed var(--t-rule) !important; }
+details.adv > summary { font: 600 12px var(--mono) !important; color: var(--t-fg2) !important; letter-spacing: .8px; }
+details.help summary { font-family: var(--mono); }
+.filebtn { background: var(--t-bg2) !important; border: 1px dashed var(--t-rule2) !important; border-radius: 0 !important; font-family: var(--mono); }
+.linkedit details.lnk, #zoneDetail, .renbox, .zonelist li:hover { background: var(--t-bg2) !important; border-radius: 0 !important; }
+
+/* legend swatches: small squares */
+.chips i, .legend i, .sw, .sw3, .linkedit .setup .sw, .linkedit summary .sw { border-radius: 0 !important; }
+.chips { font-family: var(--mono); font-size: 12px !important; color: var(--t-fg2) !important; }
+
+/* ---------- flight info box: instrument readout ---------- */
+#hud { font-family: var(--mono); }
+#hud .status { border-radius: 0 !important; font: 700 13px var(--mono) !important; letter-spacing: 1px; border-left: 4px solid currentColor; text-align: left !important; padding: 5px 8px !important; }
+#hud .tiles { gap: 0 !important; border: 1px solid var(--t-rule); }
+#hud .tile { background: none !important; border-right: 1px solid var(--t-rule); text-align: left !important; padding: 5px 7px !important; }
+#hud .tile:last-child { border-right: 0; }
+#hud .tile b { font: 700 19px var(--mono) !important; }
+#hud .tile span { font: 600 11px var(--mono) !important; letter-spacing: .8px; color: var(--t-fg2) !important; }
+#hud .sig .h { font-size: 13px; }
+#hud .sig .bar { background: var(--t-bg3) !important; height: 4px !important; }
+#hud table td { border-bottom: 1px solid var(--t-rule); padding: 2px 0 !important; }
+#hud table td:first-child { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+#hud button.more { border: 1px solid var(--t-rule) !important; background: none !important; color: var(--t-fg2) !important; }
+
+/* tables, compare */
+#cmpTable table, .livevals { font-family: var(--mono); font-size: 13px; }
+.livevals div { border-bottom: 1px solid var(--t-rule) !important; }
+
+/* timeline + profile */
+#timeline input[type=range] { accent-color: var(--t-acc); }
+#profile .profHead span { font-family: var(--mono); font-size: 12px; color: var(--t-fg2); }
+
+/* header switch */
+.themeSw { display: inline-flex; border: 1px solid var(--t-rule2); }
+#panel .themeSw button, .themeSw button { border: 0 !important; padding: 1px 6px !important; font: 600 12px var(--mono) !important; background: none !important; color: var(--t-fg2) !important; }
+#panel .themeSw button.on, .themeSw button.on { background: var(--t-acc) !important; color: var(--t-acc-fg) !important; }
+
+/* light theme: a few hard-coded dark bits */
+:root[data-theme="light"] #panel .rail button.on { background: var(--t-bg) !important; }
+:root[data-theme="light"] .summary b { color: var(--t-fg); }          /* red is for selection; figures stay black */
+:root[data-theme="light"] #warnBox { box-shadow: var(--t-shadow); }
+:root[data-theme="light"] .lite { background: none; }
+:root[data-theme="light"] .mappage #map { background: #dfe3e8; }
+:root[data-theme="light"] .prog, :root[data-theme="light"] .steps li { background: var(--t-bg2) !important; color: var(--t-fg2) !important; }
+:root[data-theme="light"] .steps li.now { background: var(--t-acc) !important; color: #fff !important; }
+:root[data-theme="light"] .steps li.done { background: #d6f1df !important; color: #0a5a28 !important; }
+:root[data-theme="light"] #jobLog, :root[data-theme="light"] .joblog { background: var(--t-bg2) !important; color: var(--t-fg) !important; }
+.prog, .steps li, .loclist .badge, .bar, .bar i { border-radius: 0 !important; }
+
+/* segmented choices (map page shape, etc.): the chosen one is filled */
+#panel .shape button.on, #panel button.on:not(.rail button):not(.themeSw button) { background: var(--t-acc) !important; color: var(--t-acc-fg) !important; border-color: var(--t-acc) !important; }
+#panel select { min-width: 0; max-width: 100%; }
+
+/* ---------- thin scrollbars: a hairline that only stands out on hover ---------- */
+#pbody, #panel *, #hud, #cmpTable, .zonelist { scrollbar-width: thin; scrollbar-color: var(--t-rule) transparent; }
+#pbody:hover, #panel *:hover { scrollbar-color: var(--t-rule2) transparent; }
+#pbody { scrollbar-gutter: stable; }
+
+/* ---------- sliders: thin track, square thumb ---------- */
+input[type=range] { -webkit-appearance: none; appearance: none; background: none; height: 16px; padding: 0; margin: 4px 0; cursor: pointer; border: 0 !important; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--t-rule2); }
+input[type=range]::-moz-range-track { height: 2px; background: var(--t-rule2); }
+input[type=range]::-moz-range-progress { height: 2px; background: var(--t-acc); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 14px; margin-top: -6px; background: var(--t-acc); border: 0; border-radius: 0; }
+input[type=range]::-moz-range-thumb { width: 8px; height: 14px; background: var(--t-acc); border: 0; border-radius: 0; }
+
+/* ---------- playback bar: compact, movable ---------- */
+#timeline { width: min(480px, calc(100% - 24px)) !important; gap: 6px !important; padding: 3px 6px 3px 0 !important; }
+#timeline .grip { align-self: stretch; display: flex; align-items: center; padding: 0 5px; cursor: grab; user-select: none; touch-action: none;
+  color: var(--t-fg2); font: 13px/1 var(--mono); letter-spacing: -2px; border-right: 1px solid var(--t-rule); }
+#timeline .grip:hover { color: var(--t-acc); background: var(--t-bg3); }
+#timeline .grip:active { cursor: grabbing; }
+#timeline button { min-width: 0 !important; padding: 2px 6px !important; font-size: 12px !important; }
+#timeline select { padding: 1px 2px !important; font: 12px var(--mono) !important; width: auto; }
+#timeline #scrub { flex: 1; min-width: 80px; }
+#clock { min-width: 0 !important; font-size: 12px !important; white-space: nowrap; }
+#profile { bottom: 50px; }
+body:has(#timeline.moved) #profile { bottom: 14px; }
+
+/* warning sound board */
+.soundboard { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; margin: 6px 0; }
+.soundboard label { display: flex; align-items: center; gap: 6px; font-size: 13px; border-bottom: 1px solid var(--t-rule); padding: 2px 0; }
+.soundboard label:has(input:not(:checked)) { color: var(--t-fg2); text-decoration: line-through; }
+.soundboard span { display: flex; gap: 3px; justify-content: flex-end; }
+#panel .soundboard button { padding: 2px 6px !important; font-size: 12px !important; white-space: nowrap; }
+
+/* app name: ALPLINE by lieka */
+#panel h1 .by { text-transform: none; font: 400 12px var(--mono); letter-spacing: 0; color: var(--t-fg2); margin-left: 2px; }
+
+/* training flight box: foldable to one line (H) */
+#simLive .simhead { display: flex; align-items: center; gap: 8px; }
+#simLive .simhead b { font: 700 12px var(--mono); letter-spacing: 1px; flex: 1; }
+#simLive .simhead .muted { font-family: var(--mono); border: 1px solid var(--t-rule); padding: 0 4px; }
+#simLive #simHide { padding: 2px 8px; }
+#simLive #simBody { margin-top: 6px; }
+#simLive.folded { width: auto !important; right: auto !important; padding: 6px 8px !important; }
+#simLive.folded #simBody { display: none; }
+
+/* warning box: compact = a small tag in the top-right corner */
+#warnBox { cursor: pointer; }
+#warnBox[data-size="compact"] { top: 8px !important; right: 8px; left: auto !important; transform: none !important; min-width: 0 !important;
+  max-width: 46vw !important; padding: 4px 10px !important; gap: 0; border-radius: 0; box-shadow: none; }
+#warnBox[data-size="compact"] .dial, #warnBox[data-size="compact"] #warnDetail { display: none !important; }
+#warnBox[data-size="compact"] #warnTitle { font-size: 11px !important; }
+#warnBox[data-size="compact"] #warnText { font-size: 12px !important; margin-top: 0; }
+#warnBox { border-radius: 0; }
+#simLive button, #simLive input { background: var(--t-bg2) !important; color: var(--t-fg) !important; border: 1px solid var(--t-rule2) !important;
+  border-radius: 0 !important; font-family: var(--mono); font-size: 13px; }
+#simLive button.primary { background: var(--t-acc) !important; color: var(--t-acc-fg) !important; border-color: var(--t-acc) !important; font-weight: 700; }
+
+/* logo in front of ALPLINE */
+#panel h1 { display: inline-flex; align-items: center; gap: 6px; }
+#panel h1 svg.logo { width: 22px; height: 22px; flex: none; }
+
+/* ---------------------------------------------------------------- logo animation
+   The logo is an edelweiss that is also a propeller: three petal-blades, three small chevrons between them (the
+   signal) and a triangle heart. Spin-up once when a page opens (the propeller spools up, the heart comes in and each
+   chevron travels out to its place: one signal sent). While something loads or builds (html.alp-busy, set by alpBusy()
+   in theme.js; always on the loading screen): steady spin and the chevrons light up one after the other. */
+svg.logo .lg-sw, svg.logo .lg-hub, .spPop { transform-origin: 32px 32px; }
+@keyframes lg-spinup { 0% { transform: rotate(-540deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: rotate(0); } }
+@keyframes lg-pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+@keyframes lg-send { 0% { opacity: 0; transform: translateY(calc(-1 * var(--dy, 0px))); } 25% { opacity: 1; } 100% { opacity: var(--o, 1); transform: none; } }
+svg.logo.lg-intro .lg-sw { animation: lg-spinup 1.6s cubic-bezier(.15, .7, .2, 1) both; }
+svg.logo.lg-intro .lg-hub { animation: lg-pop .5s .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+svg.logo.lg-intro .lg-w0 { animation: lg-send .55s .7s cubic-bezier(.22, 1, .36, 1) both; }
+svg.logo.lg-intro .lg-w1 { animation: lg-send .55s .85s cubic-bezier(.22, 1, .36, 1) both; }
+svg.logo.lg-intro .lg-w2 { animation: lg-send .55s 1s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@keyframes lg-tx { 0%, 45%, 100% { opacity: 1; } 8% { opacity: .25; } }
+html.alp-busy svg.logo:not(.lg-intro) .lg-sw, #loading svg.logo:not(.lg-intro) .lg-sw { animation: lg-spin 1.4s linear infinite; }
+html.alp-busy svg.logo:not(.lg-intro) .lg-w0, #loading svg.logo:not(.lg-intro) .lg-w0 { animation: lg-tx 1.4s 0s infinite; }
+html.alp-busy svg.logo:not(.lg-intro) .lg-w1, #loading svg.logo:not(.lg-intro) .lg-w1 { animation: lg-tx 1.4s .47s infinite; }
+html.alp-busy svg.logo:not(.lg-intro) .lg-w2, #loading svg.logo:not(.lg-intro) .lg-w2 { animation: lg-tx 1.4s .93s infinite; }
+/* small logos (page headers): the chevrons are left out, as in the small icons */
+h1 svg.logo .lg-ch { display: none; }
+/* launch screen of the viewer: the Alps in three layers, the pilot, a line of sight drawn over the summit to the
+   flower (the drone), which comes in and spins; then the name, one line, and what is loading. Covers everything (also
+   the panel) until the scene is ready. */
+:root, :root[data-theme="dark"] { --sp-r1: var(--t-fg); --sp-r2: #59626d; --sp-r3: #2a3038; }
+:root[data-theme="light"] { --sp-r1: var(--t-fg); --sp-r2: #8e98a3; --sp-r3: #d3d8de; }
+#loading { z-index: 50; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background: var(--t-bg, var(--bg)); transition: opacity .45s ease; }
+#loading.out { opacity: 0; pointer-events: none; }
+#loading .spScene { width: min(520px, 86vw); height: auto; display: none; margin: 0 0 22px; }
+/* the drawn Alps only for a place without a photo (splash.js); otherwise the photo's frame comes at once */
+#loading.drawn .spScene { display: block; }
+.spScene .spR1 { fill: var(--sp-r1); } .spScene .spR2 { fill: var(--sp-r2); } .spScene .spR3 { fill: var(--sp-r3); }
+.spScene .spPilot { fill: var(--t-acc); }
+.spScene .spLine { fill: none; stroke: var(--t-acc); stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: sp-draw 1.3s cubic-bezier(.6, 0, .3, 1) .3s forwards; }
+.spScene .spPop { animation: lg-pop .45s 1.5s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes sp-draw { to { stroke-dashoffset: 0; } }
+#loading .spName { font: 700 26px/1.1 ui-monospace, Consolas, monospace; letter-spacing: .14em; color: var(--t-fg, var(--fg)); }
+#loading .spName small { font-size: 12px; font-weight: 400; letter-spacing: .04em; color: var(--muted); margin-left: 6px; }
+#loading .spTag { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; padding: 0 20px; }
+#loading .spMsg { margin-top: 26px; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); min-height: 1.4em;
+  white-space: pre-wrap; text-align: center; padding: 0 20px; max-width: 640px; }
+#loading.err .spMsg { color: var(--bad); }
+#loading.err svg * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {     /* no spinning and no drawing: the scene is shown as it ends */
+  svg.logo .lg-sw, svg.logo.lg-intro *, .spScene * { animation: none !important; }
+  .spScene .spLine { stroke-dashoffset: 0; }
+}
+
+/* ---------------------------------------------------------------- drone icon (drone.js)
+   once: a-power (frame draws out, motors spin up), a-arm (motors twitch 1-4 like arming, then spin up),
+   a-takeoff (prop wash: the props become spinning discs, dust rings spread on the ground, it lifts, the antenna
+   stays out and a pulse lights the waves); a-power and a-arm send the signal at the end.
+   loops: l-ping (live link: brackets radiate, a pulse runs up the stem and lights the waves; speed = --pd),
+   l-props (propellers turn), l-scan (corners light one after another), l-hover (floats, props turning). */
+svg.drn { overflow: visible; flex: none; --spark: #fff7c8; --pd: 1.4s; }
+html[data-theme="light"] svg.drn { --spark: #ffb3aa; }
+svg.drn .dr, svg.drn .core { transform-origin: 32px 32px; }
+svg.drn .tail { transform-origin: 32px 42px; transition: opacity .35s, transform .35s; }
+svg.drn .mot { transform-box: view-box; }
+svg.drn .disc { fill: var(--t-fg); fill-opacity: .07; stroke: var(--t-fg); stroke-opacity: .35; stroke-width: .8; transform-box: fill-box; transform-origin: center; }
+svg.drn .dust { fill: none; stroke: var(--t-fg); stroke-width: 1; transform-origin: 32px 32px; }
+svg.drn.flying .disc { opacity: 1; }
+svg.drn.flying .dr { transform: translateY(-3px); }
+svg.drn.off { filter: grayscale(1); opacity: .45; }
+svg.drn.off * { animation: none !important; }
+svg.drn.lq-mid { --t-acc: #ffb000; }
+svg.drn.lq-low { --t-acc: #ff3b30; }
+@keyframes drn-rise { from { opacity: 0; transform: translateY(3px); } to { opacity: var(--o, 1); transform: none; } }
+@keyframes drn-send { 0% { opacity: 0; transform: translateY(4.4px); } 25% { opacity: 1; } 100% { opacity: var(--o); transform: none; } }
+@keyframes drn-tx { 0%, 100% { opacity: var(--o); } 20% { opacity: 1; filter: brightness(1.35); } 45% { opacity: var(--o); } }
+@keyframes drn-draw { from { stroke-dasharray: 60; stroke-dashoffset: 60; } to { stroke-dasharray: 60; stroke-dashoffset: 0; } }
+@keyframes drn-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes drn-spinup { to { transform: rotate(calc(var(--dir) * 900deg)); } }
+@keyframes drn-spin { to { transform: rotate(calc(var(--dir) * 360deg)); } }
+@keyframes drn-twitch { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(calc(var(--dir) * 90deg)); } }
+@keyframes drn-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+@keyframes drn-lift { 0%, 40% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
+@keyframes drn-ping { 0% { transform: none; opacity: var(--o); } 100% { transform: translate(calc(var(--sx) * 3.5px), calc(var(--sy) * 3.5px)); opacity: 0; } }
+@keyframes drn-lit { 0%, 100% { opacity: .25; } 12% { opacity: 1; } 35% { opacity: .25; } }
+@keyframes drn-hover { 0%, 100% { transform: translateY(1px) rotate(-1.5deg); } 50% { transform: translateY(-1.5px) rotate(1.5deg); } }
+@keyframes drn-spark { 0% { stroke-dasharray: .3 2; stroke-dashoffset: .3; opacity: 1; } 28% { stroke-dashoffset: -1; opacity: 1; }
+  29%, 100% { stroke-dasharray: .3 2; stroke-dashoffset: -1; opacity: 0; } }
+/* the signal is sent at the end of every opening; the stem comes in with the first wave, never alone */
+svg.drn.a-power, svg.drn.a-arm, svg.drn.a-takeoff { --ease: cubic-bezier(.22, 1, .36, 1); }
+svg.drn.a-power { --t0: 1.5s; } svg.drn.a-arm { --t0: 2.4s; }
+svg.drn:is(.a-power, .a-arm) .w0 { animation: drn-send .5s var(--t0) var(--ease) both; }
+svg.drn:is(.a-power, .a-arm) .w1 { animation: drn-send .6s calc(var(--t0) + .15s) var(--ease) both; }
+svg.drn:is(.a-power, .a-arm) .w2 { animation: drn-send .7s calc(var(--t0) + .3s) var(--ease) both; }
+svg.drn:is(.a-power, .a-arm) .stem, svg.drn:is(.a-power, .a-arm) .tail { animation: drn-rise .5s var(--t0) var(--ease) both; }
+svg.drn.a-power .frame { animation: drn-draw .7s .1s ease-out both; }
+svg.drn.a-power .mot { animation: drn-pop .35s var(--ease) both, drn-spinup 1.1s cubic-bezier(.3, .6, .3, 1) both; }
+svg.drn.a-power .m4 .mot { animation-delay: .55s, .55s; } svg.drn.a-power .m2 .mot { animation-delay: .65s, .65s; }
+svg.drn.a-power .m1 .mot { animation-delay: .75s, .75s; } svg.drn.a-power .m3 .mot { animation-delay: .85s, .85s; }
+svg.drn.a-power .brs { animation: drn-rise .5s 1.1s var(--ease) both; }
+svg.drn.a-arm .mot { animation: drn-twitch .25s both, drn-spinup 1s 1.5s cubic-bezier(.3, .6, .3, 1) both; }
+svg.drn.a-arm .m1 .mot { animation-delay: .2s, 1.5s; } svg.drn.a-arm .m2 .mot { animation-delay: .5s, 1.5s; }
+svg.drn.a-arm .m3 .mot { animation-delay: .8s, 1.5s; } svg.drn.a-arm .m4 .mot { animation-delay: 1.1s, 1.5s; }
+svg.drn.a-arm .m1 .prop { animation: drn-blink .25s .2s; } svg.drn.a-arm .m2 .prop { animation: drn-blink .25s .5s; }
+svg.drn.a-arm .m3 .prop { animation: drn-blink .25s .8s; } svg.drn.a-arm .m4 .prop { animation: drn-blink .25s 1.1s; }
+@keyframes drn-disc { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: none; } }
+@keyframes drn-dust { 0% { opacity: .55; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes drn-flash { 0%, 100% { opacity: var(--o); } 35% { opacity: 1; filter: brightness(1.4); } }
+@keyframes drn-spark1 { 0% { stroke-dasharray: .3 2; stroke-dashoffset: .3; opacity: 1; } 99% { stroke-dashoffset: -1; opacity: 1; }
+  100% { stroke-dasharray: .3 2; stroke-dashoffset: -1; opacity: 0; } }
+svg.drn.a-takeoff .mot { animation: drn-spinup 1.6s cubic-bezier(.4, 0, .3, 1) both; }
+svg.drn.a-takeoff .disc { animation: drn-disc .8s .3s ease-out both; }
+svg.drn.a-takeoff .dust { animation: drn-dust 1.1s .6s ease-out both; }
+svg.drn.a-takeoff .d1 { animation-delay: .95s; }
+svg.drn.a-takeoff .dr { animation: drn-lift 2s var(--ease) both; }
+svg.drn.a-takeoff .spark { animation: drn-spark1 .4s 1.15s linear both; }
+svg.drn.a-takeoff .w0 { animation: drn-flash .5s 1.5s both; } svg.drn.a-takeoff .w1 { animation: drn-flash .5s 1.65s both; }
+svg.drn.a-takeoff .w2 { animation: drn-flash .5s 1.8s both; }
+/* loops */
+svg.drn:is(.l-props, .l-hover, .l-ping) .mot { animation: drn-spin .35s linear infinite; }
+svg.drn.l-ping .br { animation: drn-ping var(--pd) ease-out infinite; }
+svg.drn.l-ping .br1 { animation-delay: calc(var(--pd) * .18); }
+svg.drn:is(.l-ping, .l-props, .l-hover) .spark { animation: drn-spark var(--pd) linear infinite; }
+svg.drn:is(.l-ping, .l-props, .l-hover) .legs { animation: drn-tx var(--pd) calc(var(--pd) * -.18) infinite; }
+svg.drn:is(.l-ping, .l-props, .l-hover) .w0 { animation: drn-tx var(--pd) calc(var(--pd) * .086) infinite; }
+svg.drn:is(.l-ping, .l-props, .l-hover) .w1 { animation: drn-tx var(--pd) calc(var(--pd) * .214) infinite; }
+svg.drn:is(.l-ping, .l-props, .l-hover) .w2 { animation: drn-tx var(--pd) calc(var(--pd) * .343) infinite; }
+svg.drn.l-scan .brs { animation: drn-lit 1.6s infinite; }
+svg.drn.l-scan .m2 .brs { animation-delay: .4s; } svg.drn.l-scan .m1 .brs { animation-delay: .8s; } svg.drn.l-scan .m3 .brs { animation-delay: 1.2s; }
+svg.drn.l-hover .dr { animation: drn-hover 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { svg.drn * { animation: none !important; } }
+/* places */
+.droneRow { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+.droneRow b { font: 700 14px ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+.droneEmpty { display: flex; align-items: center; gap: 12px; }
+#loading .droneSplash svg.drn { display: block; margin: 0 auto 14px; }
+.progHead { align-items: center !important; } .progHead b { flex: 1; } #progDrone:empty { display: none; }
+.shareDrone { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+
+/* ---------------------------------------------------------------- live flight panel (layout A "flight first") */
+.lvHero { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 4px 0 8px; background: var(--t-bg2);
+  border: 1px solid var(--t-rule); border-left: 3px solid var(--t-fg2); }
+.lvHero[data-state="ok"] { border-left-color: var(--ok); }
+.lvHero[data-state="warn"] { border-left-color: var(--warn); }
+.lvHero[data-state="lost"] { border-left-color: var(--bad); }
+.lvHero > div { min-width: 0; }
+.lvHero b { display: block; font: 700 13px var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.lvHero[data-state="lost"] b { color: var(--bad); }
+.lvHero #liveStatus { display: block; font-size: 13px; color: var(--t-fg2); line-height: 1.35; }
+#liveConnectBox { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+#liveConnectBox > select { width: 100%; }
+#panel button.lvWide, button.lvWide { width: 100%; padding: 7px; }
+.lvTiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 0 8px; transition: opacity .3s; }
+.lvTiles > div { background: var(--t-bg2); border: 1px solid var(--t-rule); padding: 6px 2px; text-align: center; min-width: 0; }
+.lvTiles b { display: block; font: 700 16px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lvTiles b small { font-size: 11px; font-weight: 400; color: var(--t-fg2); }
+.lvTiles span { font-size: 11px; color: var(--t-fg2); text-transform: uppercase; letter-spacing: .05em; }
+.lvTiles.dim { opacity: .5; }
+.lvLost { background: color-mix(in srgb, var(--bad) 16%, var(--t-bg)); border: 1px solid var(--bad); padding: 8px; margin: 0 0 8px;
+  display: flex; flex-direction: column; gap: 4px; }
+.lvLost > b { color: var(--bad); font: 700 13px var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+html[data-theme="dark"] .lvLost > b, html:not([data-theme]) .lvLost > b { color: #ff4d5e; }
+.lvConn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font: 13px var(--mono); color: var(--t-fg2);
+  border-top: 1px solid var(--t-rule); padding: 6px 0 2px; margin-bottom: 4px; }
+/* a flight another screen started: offered to follow, above the connection form */
+.lvRunning { background: color-mix(in srgb, var(--ok) 12%, var(--t-bg)); border-left: 3px solid var(--ok); padding: 8px;
+  margin: 0 0 8px; display: flex; flex-direction: column; gap: 6px; }
+.lvPilot { border-top: 1px solid var(--t-rule); padding: 6px 0; margin-bottom: 4px; }
+.lvPilot .btns { flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.lvPilot button { font-size: 12px !important; padding: 2px 6px !important; }
+#lvPilotSave { margin-top: 4px; }
+
+/* 3 Review: blackbox download */
+.bbBox { margin: 8px 0 12px; }
+.bbLog { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line, #334); border-radius: 6px;
+  font-family: var(--mono); max-height: 9.5em; overflow-y: auto; white-space: pre-wrap; }
+.bbLog .ok { color: var(--ok, #34d399); }
+.bbLog .bad { color: var(--bad, #f87171); }
+
+/* 3D view: height above ground next to the drone's drop line (marker.js) */
+.droneAgl { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; white-space: nowrap;
+  font: 700 12px var(--mono, Consolas, monospace); color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+body.sim-on .droneAgl { display: none !important; }
+
+/* an error on the page (theme.js): small, at the bottom, closable; the details go to logs/errors.txt */
+.alpOops { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 9999; max-width: min(720px, calc(100vw - 24px));
+  display: flex; gap: 10px; align-items: center; padding: 8px 10px 8px 12px; background: #2a1215; color: #ffd6d6;
+  border: 1px solid #ff6b6b; font: 13px/1.35 var(--mono, Consolas, monospace); box-shadow: 0 4px 18px #0008; }
+.alpOops span { flex: 1; overflow-wrap: anywhere; }
+.alpOops button { background: transparent; border: 1px solid #ff6b6b80; color: inherit; font: inherit; padding: 2px 8px; cursor: pointer; }
+
+/* battery: tab tiles, charts, the chart under the playback bar, the pack question after a download */
+.batTiles { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0; }
+.batTile { background: var(--t-bg2); border: 1px solid var(--t-rule); padding: 5px 7px; min-width: 0; }
+.batTile b { display: block; font: 700 15px var(--mono); color: var(--t-fg); }
+.batTile span { font: 11px var(--mono); color: var(--t-fg2); text-transform: uppercase; letter-spacing: .5px; }
+.batTile div { font-size: 12px; line-height: 1.3; color: var(--t-fg2); }
+.batCanvas { display: block; width: 100%; height: 120px; }
+#batPack { width: 100%; }
+#batPack.ask { border-color: var(--t-acc); color: var(--t-acc); }
+#timeline.withBat { flex-wrap: wrap; width: min(860px, calc(100vw - 24px)) !important; padding-bottom: 4px !important; }
+#timeline.withBat #batStrip { margin-left: 6px; }
+#batStrip { flex: 1 0 100%; width: 100%; height: 74px; cursor: crosshair; }
+.batAt { font: 12px var(--mono); color: var(--t-fg2); white-space: nowrap; padding-right: 4px; }
+#timeline:not(.withBat) .batAt { display: none; }
+.batAt .volt { color: var(--t-acc); } .batAt .cur { color: var(--c-cur); }
+.warnTxt { color: var(--warn, #ffb000); }
+.batAsk { margin-top: 8px; padding: 8px; border: 1px solid var(--t-acc); background: var(--t-bg2); }
+.batAsk .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+body:has(#timeline.withBat:not(.hidden)) #profile { bottom: 150px; }
+#liveTiles .batLow b, #liveTiles .batLow span { color: var(--bad); }
+.batWarn { border-top: 1px solid var(--t-rule); margin-top: 8px; padding-top: 6px; }
+
+/* ---------------------------------------------------------------- one look for every page ("tidy flight OSD")
+   Sizes: 10 small capitals, 11 notes, 12 controls and figures, 13 sentences, 15 titles, 19 big numbers. No half pixels.
+   Corners are square everywhere (only round things are round). Buttons read [lowercase] and come in three kinds:
+   normal, .primary (filled with the accent: the one thing to do next) and .danger (outlined in red: it deletes). */
+button, select, input, textarea { border-radius: 0; }
+button { font-family: var(--mono); font-size: 13px; }
+button { cursor: pointer; }
+button { padding: 4px 8px; }
+select { padding: 4px 6px; }
+.mappage .row > label { min-width: 0; flex: 0 1 auto; }
+.mappage .row > label select, .mappage .row > label input { min-width: 0; flex: 1 1 auto; }
+.mappage .row > label:has(input[type=number]), .mappage .row > label:has(#fRes) { flex: none; }
+.mappage .row > label input[type=number] { flex: none; }
+button:disabled { cursor: default; }
+button.primary, #panel button.primary, .mappage button.primary, .packsPage button.primary, #simLive button.primary, #simMapDlg button.primary {
+  background: var(--t-acc) !important; color: var(--t-acc-fg) !important; border-color: var(--t-acc) !important; font-weight: 700; }
+button.danger, #panel button.danger, .packsPage button.danger {
+  background: none !important; color: var(--bad) !important; border: 1px solid var(--bad) !important; }
+button.danger:hover, #panel button.danger:hover { background: var(--bad) !important; color: #fff !important; }
+:root[data-theme="dark"] button.danger, :root:not([data-theme]) button.danger { --bad: #ff6b6b; }
+#simMapDlg .dlg { background: var(--t-bg); border: 1px solid var(--t-rule2); }
+#simMapDlg button, #simMapDlg select { background: var(--t-bg2); color: var(--t-fg); border: 1px solid var(--t-rule2); }
+/* tiles: the label stays on one line, the note under it is a sentence */
+.batTile span, .lvTiles span, #hud .tile span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.batTile b { font-size: 16px; }
+/* the same gap between the blocks of a tab */
+#pbody section { padding-top: 12px; margin-top: 8px; }
+#pbody section > .row, #pbody section > label.row { margin: 6px 0; }

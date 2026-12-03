@@ -1,0 +1,85 @@
+/* The secondary pages (battery packs, phone sharing) in the look of the three modes and the places page
+   (modes.css, places.css): the same bar with 0 PLACES 1 PREPARE 2 FLY 3 REVIEW, near-black with a hint of green,
+   condensed capitals for labels, mono for figures, yellow for what is chosen, sharp corners, buttons a finger can
+   press. Loaded last on packs.html and share.html (polish list F2, 2 Dec 2026). */
+
+:root:not([data-theme="light"]) {
+  --t-bg: #070907; --t-bg2: #0e120e; --t-bg3: #151c14; --t-fg: #e8eee5; --t-fg2: #a3ae9f; --t-rule: #2e372d; --t-rule2: #5a6656;
+  --t-acc: #ffd23f; --t-acc-fg: #070907;
+}
+:root {
+  --fs1: 14px; --fs2: 16px;
+  --cond: Bahnschrift, "DIN Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --m-ok: #5be37d; --m-warn: #ffb020; --m-bad: #ff6a57;
+}
+:root[data-theme="light"] { --m-ok: #0a7a33; --m-warn: #8a5200; --m-bad: #b3261e; }
+
+html:has(body.subpage), body.subpage { height: auto !important; overflow: auto !important; position: static; }
+html:has(body.subpage) { background: var(--t-bg); }   /* no other colour under a short page */
+body.subpage { margin: 0; background: var(--t-bg); color: var(--t-fg); font: 400 var(--fs2)/1.5 var(--sans, system-ui, sans-serif); }
+.subpage *, .subpage *::before, .subpage *::after { border-radius: 0 !important; }
+
+/* ---------------------------------------------------------------- the bar: as in the viewer and the places page */
+.subpage #topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: stretch; gap: 18px; height: 56px; padding: 0 0 0 18px;
+  background: var(--t-bg); border-bottom: 2px solid var(--t-rule); }
+.subpage #topbar h1 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 20px/1 var(--cond); letter-spacing: .24em;
+  text-transform: uppercase; white-space: nowrap; }
+.subpage #topbar h1 svg.logo { width: 26px; height: 26px; }
+.subpage #topbar h1 small { font: 600 13px/1 var(--cond); letter-spacing: .14em; color: var(--t-fg2); }
+.subpage #topbar .grow { flex: 1; }
+.subpage #modes { display: flex; align-self: stretch; }
+.subpage .mode { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 18px; border-bottom: 3px solid transparent;
+  color: var(--t-fg2) !important; font: 700 18px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; text-decoration: none;
+  box-sizing: border-box; }
+.subpage .mode .k { width: 26px; height: 26px; border: 2px solid currentColor; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 var(--fs1) var(--mono); box-sizing: border-box; }
+.subpage a.mode:hover { color: var(--t-fg) !important; background: var(--t-bg3); }
+.subpage .mode.on { color: var(--t-fg) !important; border-bottom-color: var(--t-acc); }
+.subpage #topbar .themeSw { display: flex; align-items: center; gap: 0; padding: 0 14px 0 0; border: 0 !important; background: none !important; }
+.subpage #topbar .themeSw button { min-height: 32px; padding: 0 10px; font: 600 13px var(--cond); letter-spacing: .1em; text-transform: uppercase; }
+
+/* ---------------------------------------------------------------- the page */
+.subpage main { max-width: 1400px; margin: 24px auto 60px; padding: 0 24px; }
+.subpage main.narrow { max-width: 860px; }
+.subpage h2.pageTitle { margin: 0 0 6px; font: 700 32px/1.1 var(--cond) !important; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--t-fg) !important; }
+.subpage .lead { color: var(--t-fg2); max-width: 820px; margin: 0; font-size: var(--fs2); }
+.subpage .lbl { display: flex; gap: 12px; align-items: center; margin: 28px 0 12px; font: 700 15px/1 var(--cond); letter-spacing: .14em;
+  text-transform: uppercase; color: var(--t-fg); }
+.subpage .lbl::after { content: ''; flex: 1; height: 1px; background: var(--t-rule); order: 1; }
+.subpage .lbl button, .subpage .lbl .filters { order: 2; }
+.subpage .sub { font: 600 13px/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+.subpage code { font: 500 13px var(--mono); background: var(--t-bg2); border: 1px solid var(--t-rule); padding: 1px 5px; }
+
+/* controls: one size for every button, a field a finger can use */
+.subpage button { min-height: 40px; padding: 0 14px; background: var(--t-bg2); color: var(--t-fg); border: 1px solid var(--t-rule2);
+  font: 700 15px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.subpage button:hover { background: var(--t-bg3); border-color: var(--t-fg2); }
+.subpage button.primary { background: var(--t-acc); color: var(--t-acc-fg); border-color: var(--t-acc); }
+.subpage button.danger { color: var(--m-bad); border-color: var(--m-bad); background: transparent; }
+.subpage button.on { background: var(--t-fg); color: var(--t-bg); border-color: var(--t-fg); }
+.subpage button.small { min-height: 34px; padding: 0 10px; font-size: 13px; }
+.subpage button.ghost { min-height: 0; border-color: transparent; background: transparent; color: var(--t-fg2); padding: 0 4px; }
+.subpage button.ghost:hover { color: var(--t-acc); }
+.subpage button:focus-visible, .subpage a:focus-visible, .subpage select:focus-visible, .subpage input:focus-visible { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+.subpage input, .subpage select { min-height: 36px; background: var(--t-bg2); color: var(--t-fg); border: 1px solid var(--t-rule2);
+  font: 500 var(--fs1) var(--mono); padding: 0 8px; box-sizing: border-box; }
+.subpage .filters { display: flex; gap: 0; }
+.subpage .filters button + button { margin-left: -1px; }
+.subpage a { color: var(--t-fg); text-decoration-color: var(--t-rule2); }
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 760px) {
+  .subpage #topbar { gap: 8px; padding-left: 10px; }
+  .subpage #topbar h1 small, .subpage .mode .w, .subpage #topbar .themeSw { display: none; }
+  .subpage #topbar h1 { font-size: 0; letter-spacing: 0; }          /* the logo alone: room for 0 1 2 3 */
+  .subpage #topbar .grow:first-of-type { display: none; }
+  .subpage .mode { padding: 0 8px; }
+  .subpage main { padding: 0 14px; margin-top: 16px; }
+  .subpage h2.pageTitle { font-size: 26px; }
+}
+@media (pointer: coarse) {
+  .subpage button, .subpage .mode, .subpage input, .subpage select { min-height: 44px; }
+  .subpage button.small { min-height: 44px; }
+  .subpage #topbar .themeSw button { min-height: 44px; }
+}

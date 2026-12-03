@@ -1,0 +1,399 @@
+/* Alpline viewer: the three modes (prepare, fly, review), the settings page and the flat map styles (designs "Modes:
+   prepare, fly, review" and "Map styles", chosen by the owner after the field test of 29 Nov 2026). Loaded last.
+   The rules of this look:
+   - three text sizes only: 14 px (labels, notes), 16 px (words, controls), 32 px (figures);
+   - one style per kind of control: a 48 px button with a 2 px frame, a 48 px field, a square tick box left of its words;
+   - help behind a "?", never a paragraph in the way; nothing smaller than 48 px to touch;
+   - dark, sharp corners, hairlines; colour says a state (green, amber, red), yellow marks what is chosen. */
+
+:root:not([data-theme="light"]) {
+  --t-bg: #070907; --t-bg2: #0e120e; --t-bg3: #151c14; --t-fg: #e8eee5; --t-fg2: #a3ae9f; --t-rule: #2e372d; --t-rule2: #5a6656;
+  --t-acc: #ffd23f; --t-acc-fg: #070907;
+}
+:root {
+  --fs1: 14px; --fs2: 16px; --fs3: 32px;
+  --cond: Bahnschrift, "DIN Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --m-ok: #5be37d; --m-ok-bg: #0e2815; --m-ok-rule: #3c8a52; --m-warn: #ffb020; --m-warn-bg: #2b2106; --m-warn-rule: #7a5a12;
+  --m-bad: #ff6a57; --m-bad-bg: #2b0f0b; --m-bad-rule: #8a3a2f; --m-usb: #5cb8ff; --m-sim: #c9a7ff;
+  --tb: 56px;
+}
+:root[data-theme="light"] {
+  --m-ok: #0a7a33; --m-ok-bg: #e5f4e9; --m-ok-rule: #6fb486; --m-warn: #8a5200; --m-warn-bg: #fff2d6; --m-warn-rule: #d6a548;
+  --m-bad: #b3261e; --m-bad-bg: #fde8e5; --m-bad-rule: #e09a92; --m-usb: #0b5ea8; --m-sim: #6a3fb0;
+}
+body { background: var(--t-bg); }
+
+/* ---------------------------------------------------------------- shared pieces */
+.lb { font: 600 var(--fs1)/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+.tx { font: 400 var(--fs2)/1.45 var(--sans); color: var(--t-fg); margin: 0; }
+.tx b { color: var(--t-fg); }
+b.num { font: 700 var(--fs3)/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--t-fg); }
+b.num[data-s="ok"] { color: var(--m-ok); } b.num[data-s="warn"] { color: var(--m-warn); } b.num[data-s="bad"] { color: var(--m-bad); }
+kbd { font: 700 var(--fs1)/1 var(--mono); border: 1px solid currentColor; padding: 3px 6px; margin-left: 6px; color: inherit; opacity: .75; }
+
+/* the one button: 48 px, a 2 px frame, condensed capitals; .primary is the one main action, .go and .danger carry a state */
+.btn, #pbody button.btn, #settings .btn, #flights button.btn {
+  min-height: 48px !important; padding: 0 16px !important; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: transparent !important; color: var(--t-fg) !important; border: 2px solid var(--t-fg2) !important; border-radius: 0 !important;
+  font: 700 var(--fs2)/1 var(--cond) !important; letter-spacing: .08em !important; text-transform: uppercase; text-decoration: none;
+  cursor: pointer; box-sizing: border-box; }
+.btn:hover:not(:disabled) { background: var(--t-bg3) !important; border-color: var(--t-fg) !important; }
+.btn.primary { border-color: var(--t-acc) !important; color: var(--t-acc) !important; }
+.btn.go { border-color: var(--m-ok) !important; color: var(--m-ok) !important; justify-content: space-between; width: 100%; min-height: 56px !important; }
+.btn.danger { border-color: var(--m-bad) !important; color: var(--m-bad) !important; }
+.btn.quiet { border-color: var(--t-rule2) !important; color: var(--t-fg2) !important; }
+.btn.usb { border-color: var(--m-usb) !important; color: var(--m-usb) !important; }
+.btn.on { background: var(--t-fg) !important; color: var(--t-bg) !important; border-color: var(--t-fg) !important; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, #modes button:focus-visible, .fl:focus-visible, #setNav button:focus-visible { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+
+/* the one field: a label above (or beside) a 48 px select or input */
+#pbody select, #settings select, #pbody input:not([type=checkbox]):not([type=range]):not([type=file]),
+#settings input:not([type=checkbox]):not([type=range]) {
+  min-height: 48px !important; margin: 0 !important; padding: 0 12px !important; box-sizing: border-box;
+  background: var(--t-bg2) !important; color: var(--t-fg) !important; border: 1px solid var(--t-rule2) !important; border-radius: 0 !important;
+  font: 500 var(--fs2) var(--sans) !important; }
+#settings input[type=number], #pbody input[type=number] { width: 96px; font-family: var(--mono) !important; font-weight: 700 !important; text-align: center; }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.field > span { font: 600 var(--fs1)/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+.field select, .field input { width: 100%; }
+label.num { display: flex; align-items: center; gap: 12px; min-height: 48px; font: 500 var(--fs2) var(--sans); color: var(--t-fg); }
+label.num output { font: 700 var(--fs2) var(--mono); color: var(--t-fg); margin: 0; }
+label.num input[type=range] { width: 180px; flex: none; }
+
+/* tick boxes: square, left of their words, the whole row 48 px to touch */
+#pbody label.row, #settings label.row, #flights label.row {
+  display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center; gap: 12px !important;
+  min-height: 48px; margin: 0 !important; padding: 0 !important; border-bottom: 0 !important; cursor: pointer;
+  font: 500 var(--fs2)/1.3 var(--sans) !important; color: var(--t-fg); }
+#pbody label.row > input[type=checkbox], #settings label.row > input[type=checkbox], #flights label.row > input[type=checkbox],
+#settings .soundboard input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; order: -1; width: 22px; height: 22px; margin: 0; border: 2px solid var(--t-rule2);
+  background: transparent; border-radius: 0; cursor: pointer; display: grid; place-content: center; }
+#pbody label.row > input[type=checkbox]:checked, #settings label.row > input[type=checkbox]:checked, #flights label.row > input[type=checkbox]:checked,
+#settings .soundboard input[type=checkbox]:checked { background: var(--m-ok); border-color: var(--m-ok); }
+#pbody label.row > input[type=checkbox]:checked::after, #settings label.row > input[type=checkbox]:checked::after,
+#flights label.row > input[type=checkbox]:checked::after, #settings .soundboard input[type=checkbox]:checked::after {
+  content: ""; width: 10px; height: 5px; border-left: 3px solid var(--t-bg); border-bottom: 3px solid var(--t-bg); transform: rotate(-45deg) translate(1px, -1px); }
+#pbody label.row > input:focus-visible, #settings label.row > input:focus-visible { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+#pbody label.row output { margin-left: auto; font: 600 var(--fs1) var(--mono); color: var(--t-fg2); }
+
+/* help behind a "?": the words of the summary stay for screen readers, the eye sees one square */
+#pbody details.help, #settings details.help { border: 0 !important; margin: 0 !important; padding: 0 !important; }
+#pbody details.help > summary, #settings details.help > summary {
+  width: 48px; min-height: 48px !important; height: 48px; padding: 0 !important; justify-content: center; font-size: 0 !important;
+  color: var(--t-fg2) !important; list-style: none; cursor: pointer; display: flex; align-items: center; }
+#pbody details.help > summary::before, #settings details.help > summary::before {
+  content: "?" !important; width: 28px !important; height: 28px !important; border: 2px solid currentColor !important; transform: none !important;
+  display: grid; place-content: center; font: 700 var(--fs1)/1 var(--mono); }
+#pbody details.help[open] > summary::before { background: var(--t-fg); color: var(--t-bg); border-color: var(--t-fg) !important; }
+#pbody details.help > p, #pbody details.help > div { margin: 4px 0 12px; font: 400 var(--fs2)/1.5 var(--sans); color: var(--t-fg); }
+.chead details.help[open] { flex-basis: 100%; order: 3; }
+.chead details.help[open] > summary { margin-left: auto; }
+
+/* a fold: one row that opens */
+details.fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer;
+  font: 600 var(--fs1)/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; font-family: var(--mono); }
+details.fold[open] > summary::before { content: "▾"; }
+details.fold > summary em { font-style: normal; text-transform: none; letter-spacing: 0; font-family: var(--sans); margin-left: auto; }
+details.fold[open] { display: flex; flex-direction: column; gap: 10px; }
+
+.mhead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 4px; }
+.mhead h2, #pbody .mhead h2, #pbody #rvName { margin: 0 !important; font: 700 var(--fs2)/1.2 var(--cond) !important; letter-spacing: .12em !important;
+  text-transform: uppercase; color: var(--t-fg) !important; }
+#pbody .mhead h2::after, #pbody #rvName::after { display: none; }
+.frow { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+.frow > .lb { flex: 1; min-width: 0; }
+.hidden { display: none !important; }
+/* words for a keyboard, words for a finger (body.touchOnly is set by app.js when there is no mouse) */
+body.touchOnly kbd, body.touchOnly .keyOnly, body:not(.touchOnly) .onTouch { display: none !important; }
+
+/* ---------------------------------------------------------------- the top bar: place, modes, map style, settings */
+#topbar { height: var(--tb); padding: 0 0 0 18px !important; gap: 18px !important; border-bottom: 2px solid var(--t-rule) !important; }
+#topbar h1 { font: 700 20px/1 var(--cond) !important; letter-spacing: .24em !important; }
+#topbar h1 .lite, #topbar h1 .by { display: none; }
+#topbar select { min-height: 40px !important; font: 600 var(--fs2) var(--sans) !important; border: 1px solid var(--t-rule2) !important; }
+#topbar .coords { display: flex; gap: 16px; font: 500 var(--fs1) var(--mono) !important; color: var(--t-fg2); }
+#modes { display: flex; align-self: stretch; }
+#modes button, #topbar .modeSet, #modes .placesLink {
+  display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 20px; background: none; border: 0; border-bottom: 3px solid transparent;
+  color: var(--t-fg2); font: 700 18px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border-radius: 0; }
+#modes .placesLink { text-decoration: none; color: var(--t-fg2) !important; box-sizing: border-box; }
+#modes .placesLink:hover { color: var(--t-fg) !important; background: var(--t-bg3); }
+#modes button .k, #modes .placesLink .k { width: 26px; height: 26px; border: 2px solid currentColor; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 var(--fs1) var(--mono); }
+#modes button kbd { font-size: 12px; opacity: .6; }
+#modes button:hover, #topbar .modeSet:hover { color: var(--t-fg); background: var(--t-bg3); }
+#modes button.on, #topbar .modeSet.on { color: var(--t-fg); border-bottom-color: var(--t-acc); }
+#topbar .modeSet { align-self: stretch; border-left: 1px solid var(--t-rule); }
+#styleBtn { align-self: center; min-height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: none;
+  border: 1px solid var(--t-rule2); color: var(--t-fg); font: 700 var(--fs2)/1 var(--cond); letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer; border-radius: 0; white-space: nowrap; }
+#styleBtn:hover { border-color: var(--t-fg); }
+#styleBtn .lb { font-size: 12px; }
+body[data-style="A"] #styleBtn, body[data-style="B"] #styleBtn { border-color: var(--t-acc); }
+body:not([data-style="C"]) #camBtns { display: none !important; }
+#topbar .seg button { min-height: 40px; font: 600 var(--fs1) var(--sans) !important; }
+/* the camera switch sits on the 3D view itself (top right), not in the bar; the flat styles do not need it */
+#camBtns { position: fixed; top: calc(var(--tb) + 12px); right: calc(var(--iw, 0px) + 12px); z-index: 6; background: var(--t-bg); }
+body.sim-on #camBtns, body[data-mode="settings"] #camBtns { display: none !important; }
+body.field-on #camBtns { top: calc(var(--tb) + var(--fb) + 12px); right: calc(var(--fs) + 12px); z-index: 10; }
+#camBtns button { min-height: 48px !important; padding: 0 14px !important; }
+/* narrower windows: the modes keep their words, the rest gets shorter */
+@media (max-width: 1679px) {
+  #modes button kbd, #topbar .coords { display: none !important; }
+  #modes button { padding: 0 16px; }
+}
+@media (max-width: 1279px) {
+  #styleBtn .lb { display: none !important; }
+  #topbar { gap: 12px !important; }
+  #topbar h1 { letter-spacing: .12em !important; }
+  #topbar select { max-width: 190px; }
+  #modes button { padding: 0 10px; gap: 8px; }
+}
+/* ---------------------------------------------------------------- wide screens: the columns of each mode */
+@media (min-width: 1000px) and (min-height: 501px) {
+  #panel .rail { display: none !important; }
+  #panel { left: auto !important; right: 0 !important; width: var(--iw); top: var(--tb) !important; bottom: 0 !important;
+    border: 0 !important; border-left: 2px solid var(--t-rule) !important; box-shadow: none !important; }
+  #panel.collapsed #pbody { display: block; }
+  #pbody { width: 100% !important; padding: 18px !important; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; }
+  #pbody > section { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; gap: 14px; }
+  #pbody > section.tab-hidden { display: none !important; }
+  #instr, #viewHint { display: none !important; }
+  #sceneInfo { display: none !important; }
+
+  body[data-mode="prepare"] { --pw: 0px; --iw: 460px; }
+  body[data-mode="fly"] { --pw: 0px; --iw: 420px; }
+  body[data-mode="review"] { --pw: 340px; --iw: 420px; }
+  body[data-mode="settings"] { --pw: 0px; --iw: 0px; }
+  body[data-mode="settings"] #panel { display: none; }
+  body.sim-on { --pw: 0px !important; --iw: 0px !important; }
+  body.sim-on #panel, body.sim-on #flights { display: none !important; }
+  #view { left: var(--pw) !important; right: var(--iw) !important; }
+  #timeline, #timeline.withBat { left: var(--pw) !important; right: var(--iw) !important; width: auto !important; }
+  #warnBox { left: calc(var(--pw) + (100vw - var(--pw) - var(--iw)) / 2) !important; }
+
+  /* review: the flight list on the left */
+  #flights { position: fixed; top: var(--tb); left: 0; bottom: 0; width: var(--pw); z-index: 7; background: var(--t-bg);
+    border-right: 2px solid var(--t-rule); display: none; flex-direction: column; overflow: hidden; }
+  body[data-mode="review"]:not(.sim-on) #flights { display: flex; }
+  #flights > section { display: flex !important; flex-direction: column; flex: 1; min-height: 0; padding: 0; margin: 0; border: 0; }
+  #flights .mhead { padding: 14px 16px; border-bottom: 1px solid var(--t-rule); margin: 0; }
+  #flights .frow { padding: 10px 16px; border-bottom: 1px solid var(--t-rule); }
+  #flights .frow select { width: 100%; }
+  #flightList { flex: 1; overflow-y: auto; scrollbar-width: thin; }
+  #flights .bbBox { padding: 12px 16px; border-top: 1px solid var(--t-rule); display: flex; flex-direction: column; gap: 6px;
+    background: none !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; margin: 0 !important; }
+  #flights .bbBox .btn { width: 100%; }
+  #flights .bbLog { max-height: 30vh; overflow-y: auto; }
+}
+
+/* ---------------------------------------------------------------- PREPARE: the cards */
+.card { border: 1px solid var(--t-rule); background: var(--t-bg2); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.card[data-s="ok"] { border-color: var(--m-ok-rule); background: var(--m-ok-bg); }
+.card[data-s="warn"] { border-color: var(--m-warn-rule); background: var(--m-warn-bg); }
+.card[data-s="bad"] { border-color: var(--m-bad-rule); background: var(--m-bad-bg); }
+.card[data-s="ok"] > .chead .lb { color: var(--m-ok); } .card[data-s="warn"] > .chead .lb { color: var(--m-warn); }
+.card[data-s="bad"] > .chead .lb { color: var(--m-bad); }
+.chead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 28px; margin: -10px -10px -6px 0; }
+.chead > .lb:first-child { flex: 1; }
+.figs { display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap; }
+.figs > span { display: block; }
+.figs i { font: 500 var(--fs2) var(--mono); font-style: normal; color: var(--t-fg2); margin-left: 4px; }
+.figs .lb { display: block; margin-top: 6px; }
+#pbody b.num { font: 700 var(--fs3)/1 var(--mono) !important; }
+#pZones #sumZones b { color: var(--t-fg); }
+#pZones .zonelist { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+#pZones .zonelist li { display: grid; grid-template-columns: 14px 1fr; column-gap: 10px; align-items: center; min-height: 48px; padding: 4px 0;
+  border-top: 1px solid var(--t-rule); cursor: pointer; font: 500 var(--fs2) var(--sans); }
+#pZones .zonelist li i { width: 14px; height: 14px; grid-row: span 2; }
+#pZones .zonelist li .muted { font-size: var(--fs1); grid-column: 2; }
+#pZones .zonelist li:hover { background: var(--t-bg3); }
+#pSetup .linkedit > p.muted:not(.presetNote) { display: none; }   /* the card's name says it */
+#linkEdit { display: flex; flex-direction: column; gap: 12px; }
+#pSetup label.setup { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; }
+#pSetup label.setup > span:first-child { font: 600 var(--fs1)/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+#pSetup .presetNote { font: 400 var(--fs1)/1.4 var(--sans) !important; color: var(--t-fg2) !important; margin: 0 0 6px; }
+#pSetup .saveBar .what { font-size: var(--fs1) !important; }
+#pbody #linkList .link { display: flex; gap: 12px; align-items: center; min-height: 48px; border-bottom: 0 !important; border-top: 1px solid var(--t-rule);
+  font: 500 var(--fs2) var(--sans); cursor: pointer; }
+#pbody #linkList .link input { order: -1 !important; margin: 0 !important; appearance: none; -webkit-appearance: none; width: 22px; height: 22px;
+  border: 2px solid var(--t-rule2); flex: none; display: grid; place-content: center; }
+#pbody #linkList .link input:checked { background: var(--m-ok); border-color: var(--m-ok); }
+#pbody #linkList .link input:checked::after { content: ""; width: 10px; height: 5px; border-left: 3px solid var(--t-bg); border-bottom: 3px solid var(--t-bg);
+  transform: rotate(-45deg) translate(1px, -1px); }
+#pbody #linkList .link .r { font: 700 var(--fs2) var(--mono); color: var(--m-ok); }
+#pbody #linkList::before { content: "Range bubble on the map"; display: block; padding-bottom: 4px;
+  font: 600 var(--fs1)/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+#pData .stack { display: flex; flex-direction: column; gap: 2px; font: 500 var(--fs1) var(--mono); }
+#pData .stack small { font: 500 var(--fs1) var(--mono); color: var(--t-fg2); }
+#pData #iCredits details.credits summary, #pData #iCredits p { font-size: var(--fs1); color: var(--t-fg2); }
+#pLayers .lb { margin-bottom: -4px; }
+
+/* ---------------------------------------------------------------- FLY: the panel next to the view */
+#liveSection .lvHero { font-size: var(--fs2); }
+#liveSection .pickrow { display: flex; gap: 8px; } #liveSection .pickrow select { flex: 1; min-width: 0; }
+#liveSection .lvWide { width: 100%; }
+#liveSection .row.btns, #simSection .row.btns, #reviewSec .row.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+#liveConnectBox { display: flex; flex-direction: column; gap: 10px; }
+#field .fdLinks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#field .fdLinks button { min-height: 48px; font: 700 var(--fs2)/1 var(--fd-cond) !important; letter-spacing: .08em; text-transform: uppercase; }
+/* The bottom band used to run the full width at the height of the button stack (296 px), so on a laptop the 3D view
+   was left a thin strip. Now only the button stack keeps that height, under the readouts on the right; the warnings
+   and today's flights on the left take what they need (two warning rows, the table header, two flights, then it
+   scrolls), and the view grows into the rest. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  body.field-on { --ff: 184px; --fr: 296px; }
+  body.field-on #fdFoot { right: var(--fs); }
+  body.field-on #fdFoot .fdRight { position: fixed; right: 0; bottom: 0; width: var(--fs); height: var(--fr); background: var(--fd-bg);
+    border-top: 3px solid var(--fd-rule); }
+  body.field-on #fdSide, body.field-on #fdBBBox { bottom: var(--fr); }
+}
+body.field-on #flights, body.field-on #settings { display: none !important; }
+
+/* ---------------------------------------------------------------- REVIEW: the flight list and the chosen flight */
+.flDay { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0 16px; background: var(--t-bg2);
+  border: 0; border-bottom: 1px solid var(--t-rule); color: var(--t-fg); cursor: pointer; text-align: left;
+  font: 700 var(--fs2)/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; }
+.flDay span:last-child { font: 500 var(--fs1) var(--mono); color: var(--t-fg2); text-transform: none; letter-spacing: 0; }
+.flDay[aria-expanded="false"]::after { content: "▸"; margin-left: 10px; color: var(--t-fg2); }
+.fl { display: grid; grid-template-columns: 58px 1fr; gap: 6px 12px; width: 100%; min-height: 64px; padding: 10px 16px; background: none;
+  border: 0; border-bottom: 1px solid var(--t-rule); color: var(--t-fg); text-align: left; cursor: pointer; }
+.fl:hover { background: var(--t-bg3); }
+.fl.on { background: var(--t-bg3) !important; color: var(--t-fg) !important; box-shadow: inset 4px 0 0 var(--t-acc); }
+.fl .t { font: 700 var(--fs2) var(--mono); }
+.fl .nm { font: 700 var(--fs2)/1.2 var(--cond); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl.on .nm { color: var(--t-acc); }
+.fl .meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 500 var(--fs1) var(--mono); color: var(--t-fg2); }
+.tag { font: 600 12px/1 var(--mono); padding: 3px 6px; border: 1px solid currentColor; margin-right: -8px; }
+.tag[data-k="live"] { color: var(--m-ok); } .tag[data-k="blackbox"] { color: var(--m-usb); } .tag[data-k="sim"] { color: var(--m-sim); }
+.tag[data-k="log"] { color: var(--t-fg2); }
+.flEmpty { padding: 16px; }
+.rvHead { display: flex; flex-direction: column; gap: 8px; }
+/* the flight's name as the list writes it (the owner's words, not shouted in capitals), then one grey line */
+#pbody #rvName { font-size: 20px !important; letter-spacing: .02em !important; text-transform: none; }
+#rvMeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; color: var(--t-fg2); }
+#rvMeta .file { font: 500 var(--fs1) var(--mono); text-transform: none; letter-spacing: 0; color: var(--t-fg2); min-width: 0; overflow-wrap: anywhere; }
+#rvParts button { min-height: 48px !important; flex: 1; }
+.rvCells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--t-rule); border-left: 1px solid var(--t-rule); }
+.rvCells:empty { display: none; }
+.rvCells .cell { border-right: 1px solid var(--t-rule); border-bottom: 1px solid var(--t-rule); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rvCells .cell i { font: 500 var(--fs1) var(--mono); font-style: normal; color: var(--t-fg2); margin-left: 4px; }
+.rvBtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rvPack select { flex: 1; min-width: 0; }
+.rvPack .lb { flex: none !important; width: 52px; }
+#rvCmp { display: flex; flex-direction: column; gap: 10px; }
+#rvCmp.hidden { display: none; }
+#reviewSec .renbox { display: flex; flex-direction: column; gap: 8px; }
+#reviewSec .renbox.hidden { display: none; }
+#rvHud:empty { display: none; }
+#rvHud #hud { position: static !important; min-width: 0 !important; width: auto !important; max-width: none !important; box-shadow: none !important;
+  border: 1px solid var(--t-rule) !important; padding: 12px 14px !important; }
+#trackInfo:empty { display: none; }
+
+/* the playback bar: what its colours mean; it belongs to Review (and to a live flight's own view) */
+body:not([data-mode="review"]) #timeline, body:not([data-mode="review"]) #tlShow, body:not([data-mode="review"]) #hud { display: none !important; }
+.tlLegend { display: flex; gap: 14px; flex-wrap: nowrap; font: 600 var(--fs1)/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--t-fg2);
+  white-space: nowrap; }
+.tlLegend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+#timeline button, #timeline select { min-height: 40px !important; flex: none; }
+#timeline #clock { min-width: 0; flex: none; }
+/* the legend sits in the bar only when the view is wide enough; otherwise on its own line under the controls */
+#timeline { flex-wrap: wrap; row-gap: 4px !important; }
+@media (max-width: 1699px) { #timeline .tlLegend { order: 9; flex-basis: 100%; padding: 0 0 4px 8px; } }
+@media (max-width: 999px) { .tlLegend { display: none; } }
+
+/* ---------------------------------------------------------------- SETTINGS: one page, a list of sections on the left */
+#settings { position: fixed; top: var(--tb); left: 0; right: 0; bottom: 0; z-index: 8; display: flex; background: var(--t-bg); color: var(--t-fg); }
+#settings[hidden] { display: none; }
+#setNav { width: 300px; flex: none; border-right: 2px solid var(--t-rule); padding-top: 10px; overflow-y: auto; }
+#setNav button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 0 18px;
+  background: none; border: 0; border-bottom: 1px solid var(--t-rule); color: var(--t-fg); text-align: left; cursor: pointer;
+  font: 600 var(--fs2) var(--sans); border-radius: 0; }
+#setNav button small { font: 500 var(--fs1) var(--mono); color: var(--t-fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+#setNav button:hover { background: var(--t-bg3); }
+#setNav button.on { background: var(--t-bg3); box-shadow: inset 4px 0 0 var(--t-acc); }
+#setBody { flex: 1; overflow-y: auto; padding: 24px 40px 48px; }
+#setBody > section { max-width: 1100px; border: 0; padding: 0; margin: 0; }
+#setBody .mhead { justify-content: flex-start; margin-bottom: 8px; }
+#setBody .mhead .tx { color: var(--t-fg2); }
+.set { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--t-rule); align-items: start; }
+.set > div:first-child > b { font: 600 var(--fs2)/1.3 var(--sans); }
+.set > div:first-child .tx { margin-top: 6px; color: var(--t-fg2); }
+.set .stack { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.set select { max-width: 440px; width: 100%; }
+.set input[type=range] { width: 220px; }
+.set .seg { display: flex; flex-wrap: wrap; border: 0; gap: 0; }
+.set .seg button { min-height: 48px !important; padding: 0 16px !important; margin-left: -1px; border: 1px solid var(--t-rule2) !important;
+  background: none; color: var(--t-fg); font: 600 var(--fs2) var(--sans) !important; cursor: pointer; }
+#settings .soundboard { display: grid; grid-template-columns: auto auto; gap: 6px 16px; align-items: center; }
+#settings .soundboard > label { display: flex; align-items: center; gap: 12px; min-height: 48px; font: 500 var(--fs2) var(--sans); cursor: pointer; }
+#settings .soundboard > span { display: flex; gap: 6px; }
+#settings .soundboard button { min-height: 40px !important; font-size: var(--fs1) !important; padding: 0 10px !important; }
+#settings .themeSw button { min-height: 48px !important; }
+#settings .lnk > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; font: 600 var(--fs2) var(--sans); cursor: pointer; }
+#settings .lnk label.row { flex-wrap: wrap; }
+#settings .lnk input[type=number] { width: 90px; }
+#lnkAdvSlot details.adv { border: 0 !important; width: 100%; }
+/* the radio values are always open in Settings (app.js opens them): the section's own name says what they are, and
+   a folded 11 px "RADIO VALUES" row was all one saw before (polish list F13) */
+#lnkAdvSlot details.adv > summary { display: none !important; }
+#lnkAdvSlot p { font: 400 var(--fs1)/1.45 var(--sans); color: var(--t-fg2); }
+#settings .renbox { display: flex; flex-direction: column; gap: 10px; }
+#settings .renbox.hidden { display: none; }
+#settings .row.btns { display: flex; gap: 8px; }
+#settings small.lb { margin-left: 8px; }
+#modeSlot .lite { display: inline-block; padding: 6px 12px; font: 700 var(--fs1)/1 var(--mono); letter-spacing: .1em;
+  text-transform: uppercase; }                               /* the version badge at the size of the page's text (F13) */
+
+/* ---------------------------------------------------------------- the flat map (styles A and B) */
+#flat { position: absolute; inset: 0; z-index: 2; }
+#flat[hidden] { display: none; }
+#flat { overflow: hidden; }
+/* the ground with its shading (small pictures stretched by the browser), the still lines, then on top the drone,
+   the labels and the grid */
+#flat canvas.flatBase { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+#flat canvas.flatShade { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+#flat canvas.flatShade[hidden] { display: none; }
+#flat canvas.flatTop { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#flat canvas.flatTop:active { cursor: grabbing; }
+.flatXY { position: absolute; right: 16px; padding: 5px 8px; pointer-events: none; white-space: pre;
+  font: 600 13px "JetBrains Mono", Consolas, monospace; background: #000; color: #fff; border: 1px solid #fff; }
+.flatXY[hidden] { display: none; }
+#flat[data-style="B"] .flatXY { background: #fff; color: #000; border-color: #000; }
+.flatLegend { position: absolute; left: 16px; bottom: 56px; display: flex; flex-wrap: wrap; max-width: calc(100% - 32px); pointer-events: none;
+  background: #000; border: 1px solid #5a5a5a; }
+.flatLegend[hidden] { display: none; }
+.flatLegend span { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font: 500 var(--fs1) var(--sans); color: #fff; }
+.flatLegend span + span { border-left: 1px solid #5a5a5a; }
+.flatLegend i { width: 14px; height: 14px; display: inline-block; box-sizing: border-box; }
+.flatLegend[data-style="B"] { background: #fff; border-color: #000; }
+.flatLegend[data-style="B"] span { color: #000; } .flatLegend[data-style="B"] span + span { border-color: #000; }
+body:has(#timeline:not(.hidden)) .flatLegend { bottom: 68px; }
+body.field-on .flatLegend { bottom: 56px; }
+
+/* ---------------------------------------------------------------- phones and small windows */
+@media not all and (min-width: 1000px) and (min-height: 501px) {
+  #modes, #topbar .modeSet, #topbar .coords { display: none !important; }
+  #styleBtn { min-height: 36px; padding: 0 10px; }
+  #styleBtn .lb { display: none; }
+  #flights { display: none; }                                 /* the flight list stays in the sheet */
+  #panel .rail button { min-height: 56px; }
+  #pbody > section { display: flex; flex-direction: column; gap: 12px; }
+  #pbody > section.tab-hidden { display: none !important; }
+  #settings { flex-direction: column; bottom: var(--railh, 76px); }
+  #setNav { width: auto; display: flex; overflow-x: auto; border-right: 0; border-bottom: 2px solid var(--t-rule); padding: 0; flex: none; }
+  #setNav button { width: auto; flex: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+  #setNav button small { display: none; }
+  #setNav button.on { box-shadow: none; border-bottom-color: var(--t-acc); }
+  #setBody { padding: 16px 16px 96px; }
+  .set { grid-template-columns: 1fr; gap: 10px; }
+  .set input[type=range], label.num input[type=range] { width: 140px; }
+  body[data-mode="settings"] #panel { top: auto !important; }
+  body[data-mode="settings"] #panel #pbody { display: none; }
+  .flatLegend, body:has(#timeline:not(.hidden)) .flatLegend { bottom: auto !important; top: 8px; left: 8px; }
+}
+#settings #camMode { display: block !important; }
