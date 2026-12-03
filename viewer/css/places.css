@@ -1,0 +1,285 @@
+/* The places page (design "Places and launcher", P1 and P2, chosen 30 Nov 2026), in the look of the 3D viewer's
+   three modes (modes.css): dark, sharp corners, hairlines, condensed capitals for labels, mono for figures, yellow for
+   what is chosen. Loaded last on map.html.
+   list view  the panel on the left (your places, the chosen one's card), the map on the right
+   new view   the map on the left, the three steps and the build bar on the right */
+
+:root:not([data-theme="light"]) {
+  --t-bg: #070907; --t-bg2: #0e120e; --t-bg3: #151c14; --t-fg: #e8eee5; --t-fg2: #a3ae9f; --t-rule: #2e372d; --t-rule2: #5a6656;
+  --t-acc: #ffd23f; --t-acc-fg: #070907;
+}
+:root {
+  --fs1: 14px; --fs2: 16px; --fs3: 32px;
+  --cond: Bahnschrift, "DIN Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --m-ok: #5be37d; --m-warn: #ffb020; --m-warn-bg: #2b2106; --m-warn-rule: #7a5a12; --m-bad: #ff6a57;
+}
+:root[data-theme="light"] { --m-ok: #0a7a33; --m-warn: #8a5200; --m-warn-bg: #fff2d6; --m-warn-rule: #d6a548; --m-bad: #b3261e; }
+
+.places { --tb: 56px; --lw: 620px; --nw: 470px; }
+.places[data-view="list"] { --ml: var(--lw); --mr: 0px; }
+.places[data-view="new"] { --ml: 0px; --mr: var(--nw); }
+.places .hidden { display: none !important; }
+.places .grow { flex: 1; }
+.places .m { font: 500 var(--fs1) var(--mono); color: var(--t-fg2); font-variant-numeric: tabular-nums; }
+.places .lb { font: 600 13px/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+.places .tx { font: 400 var(--fs2)/1.45 var(--sans); color: var(--t-fg); margin: 0; }
+.places .hint { font: 400 var(--fs1)/1.45 var(--sans); color: var(--t-fg2); margin: 0; }
+
+/* ---------------------------------------------------------------- the bar: as in the viewer */
+.places #topbar { height: var(--tb); padding: 0 0 0 18px !important; gap: 18px !important; border-bottom: 2px solid var(--t-rule) !important; }
+.places #topbar h1 { font: 700 20px/1 var(--cond) !important; letter-spacing: .24em !important; }
+.places #topbar h1 .lite, .places #topbar h1 .by { display: none; }
+.places #modes { display: flex; align-self: stretch; }
+.places .mode { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 20px; border-bottom: 3px solid transparent;
+  color: var(--t-fg2) !important; font: 700 18px/1 var(--cond) !important; letter-spacing: .14em; text-transform: uppercase;
+  text-decoration: none; box-sizing: border-box; white-space: nowrap; }
+.places .mode .k { width: 26px; height: 26px; border: 2px solid currentColor; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 var(--fs1) var(--mono); box-sizing: border-box; }
+.places a.mode:hover { color: var(--t-fg) !important; background: var(--t-bg3); }
+.places .mode.on { color: var(--t-fg) !important; border-bottom-color: var(--t-acc); }
+.places .modeSet { align-self: stretch; height: auto; border-left: 1px solid var(--t-rule); }
+.places #topMenu { margin-right: 12px; }
+.places .searchbox { width: min(360px, 28vw); }
+
+/* ---------------------------------------------------------------- the map and what floats over it */
+.places #map { top: var(--tb) !important; left: var(--ml) !important; right: var(--mr) !important; bottom: 0 !important; background: #050605; }
+:root[data-theme="light"] .places #map { background: #dfe3e8; }
+/* the dark base map: the grey paper map turned negative, calm, the places and zones stand out on it */
+.darkTiles { filter: invert(1) hue-rotate(180deg) brightness(.62) contrast(.88) saturate(.3); }
+.places .leaflet-control-zoom { margin: 16px 0 0 16px !important; }
+.places .leaflet-bar a { width: 40px !important; height: 40px !important; line-height: 40px !important; }
+.mapbox { position: fixed; z-index: 1001; background: var(--t-bg); border: 1px solid var(--t-rule); }
+#layerBox { top: calc(var(--tb) + 16px); right: calc(var(--mr) + 16px); display: flex; flex-direction: column; }
+#layerBox button { display: grid !important; grid-template-columns: 116px 70px; align-items: center; min-height: 40px !important;
+  padding: 0 14px !important; background: none !important; border: 0 !important; border-bottom: 1px solid var(--t-rule) !important;
+  color: var(--t-fg) !important; text-align: left; cursor: pointer; border-radius: 0 !important; }
+#layerBox button:last-child { border-bottom: 0 !important; }
+#layerBox #lyrFold { display: none !important; }          /* a phone's fold, below */
+#layerBox button:hover { background: var(--t-bg3) !important; }
+#layerBox button b { font: 600 var(--fs1) var(--mono); }
+#mapHint { top: calc(var(--tb) + 16px); left: calc(var(--ml) + 72px); max-width: min(420px, calc(100vw - var(--ml) - var(--mr) - 330px)); padding: 12px 14px;
+  font: 400 var(--fs2)/1.45 var(--sans); color: var(--t-fg); }
+#posBox { bottom: 16px; left: calc(var(--ml) + 16px); display: flex; align-items: center; }
+#posBox .coords { padding: 10px 14px; font: 500 var(--fs1) var(--mono); color: var(--t-fg2); white-space: pre; }
+#posBox .leaflet-control-scale { margin: 0 !important; border-left: 1px solid var(--t-rule); padding: 8px 14px; float: none; }
+#posBox .leaflet-control-scale-line { background: none; border-color: var(--t-fg2); color: var(--t-fg2); font: 500 12px var(--mono); }
+.places .newBtn { position: fixed; z-index: 1001; right: calc(var(--mr) + 16px); bottom: 34px; }
+.places[data-view="new"] .newBtn { display: none !important; }
+.places .leaflet-control-attribution { font-size: 11px !important; }
+
+/* the places on the map: a square each, its number and name over its north-west corner */
+.locnum { white-space: nowrap; width: auto !important; height: auto !important; padding: 2px 7px; font: 700 13px/18px var(--mono);
+  color: #e8eee5; background: rgba(7, 9, 7, .88); border: 1px solid #e8eee5; cursor: pointer; }
+.locnum.on { color: #ffd23f; border-color: #ffd23f; }
+.locnum.nb { color: #a3ae9f; border-style: dashed; border-color: #a3ae9f; }
+.locpin { border-color: #e8eee5 !important; }
+.areacorner { width: 14px !important; height: 14px !important; box-sizing: border-box; background: #ffd23f; border: 2px solid #070907; cursor: nwse-resize; }
+.tag.tagpilot { color: #fff; border-color: #fff; }
+.tag.tagcenter { color: #ffd23f; border-color: #ffd23f; }
+
+/* ---------------------------------------------------------------- the panel: left in the list, right in a new place */
+.places #panel { position: fixed !important; top: var(--tb) !important; bottom: 0 !important; left: 0 !important; right: auto !important;
+  width: var(--lw) !important; max-width: none !important; max-height: none !important; height: auto !important; display: flex !important;
+  padding: 0 !important; background: var(--t-bg) !important; border: 0 !important; border-right: 2px solid var(--t-rule) !important;
+  border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; z-index: 1002; }
+.places[data-view="new"] #panel { left: auto !important; right: 0 !important; width: var(--nw) !important; border-right: 0 !important;
+  border-left: 2px solid var(--t-rule) !important; }
+.places #pbody { width: 100% !important; padding: 0 !important; display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
+.places .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* theme.css pads every panel section at the top: here the sticky head would stop 12 px down and let rows show above it */
+.places #pbody > .view { padding-top: 0 !important; margin-top: 0 !important; }
+.places .vhead { display: flex; align-items: center; gap: 14px; padding: 18px 22px 12px; flex: none; }
+.places .vhead .m { white-space: nowrap; }
+.places #pbody .vhead h2 { margin: 0 !important; font: 700 22px/1 var(--cond) !important; letter-spacing: .08em !important; text-transform: uppercase;
+  color: var(--t-fg) !important; }
+.places #pbody .vhead h2::after { display: none !important; }
+#locFilter { width: 200px; min-height: 40px; padding: 0 10px; background: var(--t-bg2); color: var(--t-fg); border: 1px solid var(--t-rule2);
+  border-radius: 0; font: 500 var(--fs1) var(--mono); }
+.linkbtn { background: none !important; border: 0 !important; color: var(--t-fg2) !important; font: 500 var(--fs1) var(--mono) !important;
+  cursor: pointer; padding: 8px 4px !important; min-height: 0 !important; }
+.linkbtn:hover { color: var(--t-fg) !important; }
+
+/* the one button (as in the viewer): 48 px, a 2 px frame, condensed capitals */
+.places .btn { min-height: 48px !important; padding: 0 16px !important; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: transparent !important; color: var(--t-fg) !important; border: 2px solid var(--t-fg2) !important; border-radius: 0 !important;
+  font: 700 var(--fs2)/1 var(--cond) !important; letter-spacing: .08em !important; text-transform: uppercase; text-decoration: none;
+  cursor: pointer; box-sizing: border-box; white-space: nowrap; }
+.places .btn:hover:not(:disabled) { background: var(--t-bg3) !important; border-color: var(--t-fg) !important; }
+.places .btn.primary { background: var(--t-acc) !important; border-color: var(--t-acc) !important; color: var(--t-acc-fg) !important; }
+.places .btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--t-acc) !important; }
+.places .btn.quiet { border-color: var(--t-rule2) !important; color: var(--t-fg2) !important; border-width: 1px !important; }
+.places .btn.danger { border-color: var(--m-bad) !important; color: var(--m-bad) !important; }
+.places .btn:disabled { opacity: .45; cursor: default; }
+.places .btn .k { width: 24px; height: 24px; border: 2px solid currentColor; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 var(--fs1) var(--mono); box-sizing: border-box; }
+.places .acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.places .tick { display: flex; align-items: center; gap: 12px; min-height: 40px; font: 400 var(--fs2) var(--sans); color: var(--t-fg); cursor: pointer; }
+.places .tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--t-acc); }
+
+/* ---------------------------------------------------------------- P1: your places */
+#listView { overflow-y: auto; }
+#listView .vhead { position: sticky; top: 0; z-index: 2; background: var(--t-bg); }
+.places .tablebox { padding: 0 12px; }
+.loctable { width: 100%; border-collapse: collapse; }
+.loctable th { position: sticky; top: var(--vhh, 70px); background: var(--t-bg); z-index: 1; font: 600 13px/1 var(--cond); letter-spacing: .14em;
+  text-transform: uppercase; color: var(--t-fg2); text-align: left; padding: 0 8px 10px; border-bottom: 1px solid var(--t-rule); white-space: nowrap; }
+.loctable td { font: 500 15px var(--mono); color: var(--t-fg); padding: 12px 6px; border-bottom: 1px solid var(--t-rule);
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+.loctable td.t { text-transform: uppercase; }
+.loctable td.t span { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.loctable .n { text-align: right; }
+.loctable tbody tr { cursor: pointer; }
+.loctable tbody tr:hover td { background: var(--t-bg2); }
+.loctable tr.on td { background: var(--t-bg3) !important; }
+.loctable tr.on td:first-child { box-shadow: inset 4px 0 var(--t-acc); }
+.loctable tr:focus-visible { outline: 2px solid var(--t-acc); outline-offset: -2px; }
+.loctable tr.empty td { white-space: normal; font: 400 var(--fs2) var(--sans); color: var(--t-fg2); cursor: default; }
+.st { font: 600 11px var(--mono); padding: 3px 5px; white-space: nowrap; border: 1px solid var(--t-rule2); color: var(--t-fg2); }
+.st.ok { color: var(--m-ok); border-color: color-mix(in srgb, var(--m-ok) 45%, transparent); }
+.st.warn { color: var(--m-warn); border-color: color-mix(in srgb, var(--m-warn) 45%, transparent); }
+.st.bad { color: var(--m-bad); border-color: color-mix(in srgb, var(--m-bad) 45%, transparent); }
+#locMsg { padding: 8px 22px 0; }
+#locMsg:empty { display: none; }
+
+/* folds under the table: update every place, recently deleted, the terrain on this computer */
+.places details.more { margin: 0 22px; border-top: 1px solid var(--t-rule); }
+.places details.more:first-of-type { margin-top: 18px; }
+.places details.more > summary { list-style: none; display: flex; align-items: center; min-height: 48px; cursor: pointer;
+  font: 600 var(--fs1)/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--t-fg2); }
+.places details.more > summary::-webkit-details-marker { display: none; }
+.places details.more > summary::after { content: "+"; margin-left: auto; font: 600 18px var(--mono); }
+.places details.more[open] > summary::after { content: "-"; }
+.places details.more > :not(summary) { margin-bottom: 12px; }
+.places details.more .acts { margin: 10px 0; }
+
+/* the chosen place: always at the bottom of the panel */
+.placecard { position: sticky; bottom: 0; z-index: 2; margin-top: auto; background: var(--t-bg); border-top: 2px solid var(--t-rule);
+  padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+.placecard .ph { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.placecard h3 { margin: 0; font: 700 26px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--t-fg); }
+.placecard .cells, .buildbar .cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--t-rule); }
+.placecard .cells > div, .buildbar .cells > div { padding: 10px 12px; border-right: 1px solid var(--t-rule); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.placecard .cells > div:last-child, .buildbar .cells > div:last-child { border-right: 0; }
+.placecard .cells b, .buildbar .cells b { font: 600 20px/1.1 var(--mono); color: var(--t-fg); font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.placecard .cells b[data-s="ok"], .buildbar .cells b[data-s="ok"] { color: var(--m-ok); }
+.placecard .cells b[data-s="warn"], .buildbar .cells b[data-s="warn"] { color: var(--m-warn); }
+.placecard .cells b[data-s="bad"], .buildbar .cells b[data-s="bad"] { color: var(--m-bad); }
+.placecard .cells .sub { font: 400 13px var(--sans); color: var(--t-fg2); }
+.placecard .cells .lb { font-size: 12px; }
+.cardbox:empty { display: none; }
+.cardbox.renbox { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--t-rule); }
+.cardbox.renbox label.row { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 12px; font: 400 var(--fs1) var(--sans); color: var(--t-fg2); }
+.cardbox.renbox input { min-height: 44px; padding: 0 10px; background: var(--t-bg2); color: var(--t-fg); border: 1px solid var(--t-rule2); border-radius: 0; font: 500 var(--fs2) var(--sans); }
+.cardbox.delbox { border-left: 3px solid var(--m-bad); padding-left: 12px; }
+#binList li { display: flex; gap: 10px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--t-rule); }
+#binList .t { flex: 1; }
+
+/* ---------------------------------------------------------------- P2: a new place in three steps */
+.places .stepsbox { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+.places .step { border: 1px solid var(--t-rule); background: var(--t-bg2); flex: none; }
+.places .step .sh { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--t-rule); }
+.places .step .sh .k { width: 28px; height: 28px; border: 2px solid var(--t-acc); color: var(--t-acc); display: inline-flex; align-items: center;
+  justify-content: center; font: 700 15px var(--mono); box-sizing: border-box; flex: none; }
+.places .step.done .sh .k { background: var(--m-ok); border-color: var(--m-ok); color: var(--t-bg); font-size: 0; }
+.places .step.done .sh .k::after { content: "✓"; font-size: 15px; }
+.places .step h3 { margin: 0; font: 700 18px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--t-fg); }
+.places .step .sh .m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.places .step .sb { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.places .step .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; font: 400 var(--fs2) var(--sans); color: var(--t-fg); }
+.places .step .row.sm { font-size: var(--fs1); color: var(--t-fg2); }
+.places .step .row input, .places .step .row select { width: 100%; min-height: 44px; padding: 0 10px; background: var(--t-bg); color: var(--t-fg);
+  border: 1px solid var(--t-rule2); border-radius: 0; font: 500 var(--fs2) var(--sans); box-sizing: border-box; margin: 0; }
+.places .step .row.sm input { min-height: 36px; font: 500 var(--fs1) var(--mono); }
+.places .step .ctl { display: flex; align-items: center; gap: 10px; }
+.places .step .ctl input { width: 90px !important; font-family: var(--mono) !important; }
+.places .step .u { font: 400 var(--fs1) var(--sans); color: var(--t-fg2); }
+.places .slide { display: flex; flex-direction: column; gap: 8px; }
+.places .slide .row output { justify-self: end; font: 600 18px var(--mono); color: var(--t-fg); }
+.places .slide input[type=range] { width: 100%; accent-color: var(--t-acc); margin: 0; }
+.places .sublb { margin: 2px 0 0; font: 400 var(--fs1) var(--sans); color: var(--t-fg2); }
+.places #pbody .seg { display: flex; border: 1px solid var(--t-rule2); }
+.places #pbody .seg button { flex: 1 1 0; min-width: 0; min-height: 44px !important; padding: 0 6px !important; margin: 0; border: 0 !important;
+  border-right: 1px solid var(--t-rule2) !important; background: none !important; color: var(--t-fg2) !important; border-radius: 0 !important;
+  font: 600 var(--fs1) var(--mono) !important; text-transform: uppercase !important; letter-spacing: .02em !important; cursor: pointer; }
+.places #pbody .seg button:last-child { border-right: 0 !important; }
+.places #pbody .seg button:hover { background: var(--t-bg3) !important; color: var(--t-fg) !important; }
+.places #pbody .seg button.on { background: var(--t-fg) !important; color: var(--t-bg) !important; }
+.places .readout > div { grid-template-columns: 64px minmax(0, 1fr); }
+.places .readout dd { font-size: 13px; }
+
+/* the bottom of a new place: its cost, always in view, and the build button */
+.buildbar { flex: none; max-height: 58%; overflow-y: auto; border-top: 2px solid var(--t-rule); background: var(--t-bg2);
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.buildbar .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.buildbar .cells b { font-size: 18px; }
+.buildbar .notes { font: 400 13px/1.45 var(--sans); color: var(--t-fg2); }
+.buildbar .notes b { color: var(--t-fg); }
+.buildbar .notes .sub, .buildbar .notes .warnline { display: block; }
+.buildbar .notes .warnline { color: var(--m-warn); font-weight: 600; }
+.buildbar .acts .wide { flex: 1; }
+.buildbar #msg:empty { display: none; }
+.buildbar #msg { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.buildbar .prog { margin: 0; }
+
+/* ---------------------------------------------------------------- narrower windows */
+@media (max-width: 1439px) {
+  .places { --lw: 560px; --nw: 440px; }
+  .places .mode { padding: 0 14px; }
+}
+@media (max-width: 1279px) {
+  .places { --lw: 500px; --nw: 420px; }
+  .loctable .c-area, .loctable th:nth-child(3), .loctable td:nth-child(3) { display: none; }
+  .places .searchbox { width: min(260px, 24vw); }
+  .places #topbar h1 { letter-spacing: .12em !important; }
+  .places .mode { gap: 8px; padding: 0 10px; font-size: 16px !important; }
+}
+@media (max-width: 999px) {
+  .places { --lw: 420px; --nw: 380px; }
+  .loctable th:nth-child(4), .loctable td:nth-child(4), .loctable th:nth-child(6), .loctable td:nth-child(6) { display: none; }
+  .places .modeSet, #posBox .coords { display: none; }
+  .placecard .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .placecard .cells > div:nth-child(2) { border-right: 0; }
+  .placecard .cells > div:nth-child(-n+2) { border-bottom: 1px solid var(--t-rule); }
+}
+/* a phone held upright: the map on top, the panel as a sheet under it */
+@media (max-width: 760px) and (orientation: portrait) {
+  .places { --tb: 52px; --sheet: 56vh; --ml: 0px !important; --mr: 0px !important; }
+  .places #topbar { gap: 8px !important; padding-left: 10px !important; }
+  .places #topbar h1 { font-size: 0 !important; letter-spacing: 0 !important; }
+  .places .searchbox { flex: 1; width: auto; min-width: 0; }
+  .places .mode { padding: 0 8px; font-size: 0 !important; gap: 0; }
+  .places .mode .k { font-size: var(--fs1); }
+  .places #topbar .grow { display: none; }
+  .places #map { bottom: var(--sheet) !important; }
+  .places #panel, .places[data-view="new"] #panel { top: auto !important; left: 0 !important; right: 0 !important; width: auto !important;
+    height: var(--sheet) !important; border: 0 !important; border-top: 2px solid var(--t-rule) !important; }
+  .places .newBtn { bottom: calc(var(--sheet) + 12px); }
+  #posBox { display: none; }
+  #mapHint { left: 64px; right: 12px; max-width: none; top: calc(var(--tb) + 120px); }
+  #layerBox button { grid-template-columns: 64px 48px; min-height: 32px !important; padding: 0 10px !important; }
+  #layerBox .lb { font-size: 11px; }
+  /* the layer box folds to one button: open, it took a third of the map's width and covered the places under it */
+  #layerBox #lyrFold { display: grid !important; grid-template-columns: 64px 20px; }
+  #layerBox:not(.open) > button:not(#lyrFold) { display: none !important; }
+  #layerBox:not(.open) #lyrFold { border-bottom: 0 !important; }
+  .places .newBtn { right: 10px; bottom: calc(var(--sheet) + 10px); min-height: 44px !important; padding: 0 12px !important;
+    font-size: 15px !important; }
+  .places .vhead { flex-wrap: wrap; row-gap: 8px; }
+  .places #pbody .vhead h2 { white-space: nowrap; }
+  .loctable td.t span { max-width: 130px; }
+  .loctable th:nth-child(3), .loctable td:nth-child(3), .loctable th:nth-child(4), .loctable td:nth-child(4),
+  .loctable th:nth-child(6), .loctable td:nth-child(6) { display: none; }
+  .places .vhead { padding: 12px 14px 8px; }
+  #locFilter { width: 120px; }
+  .placecard { padding: 12px 14px; position: static; }
+  .places #pbody .vhead h2 { font-size: 18px !important; }
+  .placecard .acts .btn { flex: 1; }
+  .places .stepsbox { padding: 0 12px 12px; }
+  .buildbar { padding: 12px; max-height: 50%; }
+}
+
+/* a finger needs about 44 px: the search, the filter and the layer box on a touch screen */
+@media (pointer: coarse) {
+  .places #search, .places #locFilter, .places #lyrBase, .places #lyrZones, .places #lyrCache { min-height: 44px; }
+}

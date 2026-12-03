@@ -1,0 +1,64 @@
+/* Alpline on a phone (opened from the laptop with [phone] in the launcher).
+   Portrait: the panel becomes a bottom sheet with the tabs along its top edge; [hide] folds it down to the tabs.
+   Landscape phone: a narrow full-height panel on the left. Bigger touch targets everywhere. */
+
+@media (max-width: 760px) and (orientation: portrait) {
+  :root { --sheet: 50vh; }
+  #panel { top: auto !important; left: 0 !important; right: 0; bottom: 0; max-width: none !important; max-height: var(--sheet) !important;
+    flex-direction: column; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }
+  #pbody { width: auto !important; flex: 1; padding: 10px 14px 18px; -webkit-overflow-scrolling: touch; }
+  .rail, #panel .rail { flex-direction: row !important; border-right: 0 !important; border-bottom: 1px solid var(--t-rule) !important;
+    overflow-x: auto; flex: none; }
+  .rail button, #panel .rail button { flex: 1; width: auto !important; min-width: 64px; padding: 12px 4px !important;
+    border-left: 0 !important; border-bottom: 3px solid transparent !important; }
+  #panel .rail button.on, .rail button.on { border-bottom-color: var(--t-acc) !important; }
+  .rail .railCollapse { margin-top: 0 !important; flex: none !important; min-width: 58px; display: flex !important; align-items: center;
+    justify-content: center; }
+  #panel.collapsed { max-height: none !important; }
+
+  /* the rest sits above the sheet (or above the tab strip when it is folded) */
+  body { --above: calc(var(--sheet) + 8px); }
+  body:has(#panel.collapsed) { --above: 56px; }
+  #hud { top: 8px !important; bottom: auto !important; left: 8px; right: 8px !important; min-width: 0 !important;
+    max-height: calc(100vh - var(--above) - 70px); overflow-y: auto; padding: 6px 8px !important; }
+  #hud .status { padding: 3px 6px !important; margin-bottom: 4px !important; }
+  #hud .tile { padding: 3px 6px !important; }
+  #hud .tile b { font-size: 16px !important; }
+  #hud .sig { margin-top: 2px; }
+  #hud button.more { min-height: 30px !important; padding: 2px !important; }
+  #timeline { left: 8px !important; right: 8px; top: auto !important; bottom: var(--above) !important; transform: none !important;
+    width: auto !important; }
+  #timeline .grip { display: none !important; }
+  #profile { left: 8px !important; right: 8px !important; bottom: calc(var(--above) + 46px) !important; }
+  #profCanvas { height: 120px; }
+  #warnBox { top: 8px !important; left: 8px; right: 8px; transform: none !important; min-width: 0 !important; max-width: none !important; }
+  #videoBox { left: 8px; right: 8px !important; width: auto !important; top: 8px; bottom: auto !important; height: 30vh; resize: none; }
+  #simLive { left: 8px !important; right: 8px; width: auto !important; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #panel { top: 0 !important; left: 0 !important; bottom: 0; max-height: none !important; border-top: 0 !important; border-left: 0 !important; }
+  #pbody { width: 240px !important; }
+  #hud { top: 6px !important; right: 6px !important; }
+  #timeline { bottom: 6px !important; }
+}
+
+/* touch screens: fingers, not a mouse */
+@media (pointer: coarse) {
+  #panel button, #panel select, #timeline button, #timeline select, #hud button, .renbox input, #panel input:not([type=checkbox]):not([type=radio]):not([type=range]) {
+    min-height: 38px; font-size: 14px !important; }
+  #panel label.row { min-height: 34px; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; }
+  input[type=range] { height: 28px; }
+  input[type=range]::-webkit-slider-thumb { width: 16px; height: 22px; margin-top: -10px; }
+  .themeSw button { min-height: 30px !important; padding: 2px 10px !important; }
+  #panel .soundboard button { min-height: 34px; }
+  details > summary { padding: 6px 0; }
+}
+
+/* touch: no "stuck" hover colour on the tab you just tapped */
+@media (hover: none) {
+  #panel .rail button:hover, #panel .rail button:focus, .rail button:hover { background: none !important; }
+  #panel .rail button.on { background: var(--t-bg) !important; }
+}
+* { -webkit-tap-highlight-color: transparent; }

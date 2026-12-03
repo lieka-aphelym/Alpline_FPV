@@ -1,0 +1,33 @@
+# your data (source folder): everything under data/, never in git
+data/
+# older layout, before data/ (moved there at the first start); only at the top, so that
+# viewer/js/battery/ and other code folders of the same name are not ignored
+/locations/
+/scenes/
+/logs/
+/battery/
+/backups/
+/cache/
+/deleted/
+/launcher.json
+# python
+.venv/
+__pycache__/
+*.pyc
+# editor
+.idea/
+# app build (build_app.bat)
+build/
+dist/
+# development tools
+.coverage
+.coverage.*
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+# design mockups: the pictures go to git, old update packages stay local
+design/*.zip
+# the online demo, put together by tools/build_demo.py and the pages workflow
+_site/
+demo-data/

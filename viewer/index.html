@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070907">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="brand/icon-192.png">
+<title>Alpline 3D viewer</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/mobile.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/pro.css">
+<link rel="stylesheet" href="css/field.css">
+<link rel="stylesheet" href="css/modes.css">
+<script src="/api/mode.js"></script>
+<script src="js/core/theme.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/OrbitControls.js": "./vendor/OrbitControls.js"
+} }
+</script>
+</head>
+<body data-mode="prepare">
+<!-- three modes (prepare, fly, review) and one settings page, chosen after the field test of 29 Nov 2026: the five
+     tabs mixed settings with actions and "Fly" and "Follow" each meant several things -->
+<header id="topbar">
+  <h1>Alpline <small class="by">by lieka</small> <small class="lite">lite</small></h1>
+  <label class="vh" for="scenePick">Place</label>
+  <select id="scenePick" title="Place"></select>
+  <span id="topCoords" class="coords"></span>
+  <span class="grow"></span>
+  <nav id="modes" aria-label="Modes">
+    <a class="placesLink" href="map.html" title="Your places: the list, a new place (key 0)"><span class="k">0</span>Places</a>
+    <button type="button" data-mode="prepare" aria-keyshortcuts="F1" title="Can I fly here? Video reach, no-fly zones, my setup"><span class="k">1</span>Prepare<kbd>F1</kbd></button>
+    <button type="button" data-mode="fly" aria-keyshortcuts="F2" title="The field page: radio, recording, GPS, battery, warnings; the training flight"><span class="k">2</span>Fly<kbd>F2</kbd></button>
+    <button type="button" data-mode="review" aria-keyshortcuts="F3" title="Your flights: replay, readouts, pack, compare"><span class="k">3</span>Review<kbd>F3</kbd></button>
+  </nav>
+  <span class="grow"></span>
+  <button type="button" id="styleBtn" aria-keyshortcuts="M" title="Map style: Tactical (dark, flat), Sunlight (light, flat), Photo 3D. Key M"></button>
+  <div id="camBtns" class="seg" role="group" aria-label="Camera"></div>
+  <button type="button" class="modeSet" data-mode="settings" title="Every setting in one page">Settings</button>
+</header>
+<div id="view"></div>
+<div id="viewHint"></div>
+
+<aside id="flights" aria-label="Flights"></aside>
+
+<aside id="panel">
+  <nav class="rail" aria-label="Modes">
+    <button type="button" data-mode="prepare"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Prepare</span></button>
+    <button type="button" data-mode="fly"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg><span>Fly</span></button>
+    <button type="button" data-mode="review"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4-8 8 2 12-6s5-4 6-4"/></svg><span>Review</span></button>
+    <button type="button" data-mode="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span></button>
+    <button class="railCollapse" aria-label="Panel" aria-controls="pbody" aria-expanded="true" title="Hide or show the panel"></button>
+  </nav>
+  <div id="pbody">
+
+  <!-- ===================================================== 1 PREPARE: can I fly here? -->
+  <section data-tab="prepare" id="prepSec">
+    <div class="mhead"><h2>Can I fly here?</h2><span class="lb" id="pBuilt"></span></div>
+    <div id="sceneInfo" class="muted"></div>
+
+    <div class="card" id="pReach" data-s="ok">
+      <div class="chead"><span class="lb">Video reaches</span>
+        <details class="help"><summary>How it is worked out</summary><p>The range comes from your video system's power,
+          antennas and receiver, in the open. The share in sight counts the ground within that range where the terrain
+          (and the 3D buildings) leave a straight line between the drone, at the height below, and you.</p></details></div>
+      <div class="figs">
+        <span><b class="num" id="pRange">–</b><i id="pRangeU"></i><span class="lb">in the open</span></span>
+        <span><b class="num" id="pSight">–</b><i>%</i><span class="lb">of the area in sight</span></span>
+      </div>
+      <p class="tx" id="pAdvice"></p>
+      <label class="field" for="losAgl"><span>Drone flying at</span><select id="losAgl" aria-label="Drone height above the ground"></select></label>
+    </div>
+
+    <div class="card" id="pZones">
+      <div class="chead"><span class="lb">No-fly zones today</span>
+        <details class="help"><summary>Where the zones come from</summary><p><span id="zonesSource"></span> For information only: zones change
+          (events, temporary bans). Always check <a href="https://map.geo.admin.ch/?topic=aviation&amp;layers=ch.bazl.einschraenkungen-drohnen" target="_blank" rel="noopener">map.geo.admin.ch</a>
+          or an official app before flying.</p></details></div>
+      <p class="tx" id="sumZones"></p>
+      <div id="zonesBody" class="hidden">
+        <ul id="zoneList" class="zonelist"></ul>
+        <div id="zoneDetail" class="tx hidden"></div>
+      </div>
+      <p id="zonesMissing" class="tx hidden">No zone data in this scene yet: <code>python -m fpv3d zones locations/&lt;name&gt;.yaml</code></p>
+      <div class="frow"><span id="zonesAge" role="status" class="lb"></span><button id="zonesRefresh" class="btn" title="Download the current zones from FOCA (needs internet)">Refresh zones</button></div>
+    </div>
+
+    <div class="card" id="pSetup">
+      <div class="chead"><span class="lb">My setup</span><span class="lb" id="losLink"></span></div>
+      <div id="linkEdit" class="linkedit"></div>
+      <div id="linkList"></div>
+    </div>
+
+    <div class="card" id="pLayers">
+      <span class="lb">On the map</span>
+      <label class="row"><input type="checkbox" id="orthoOn" checked> Aerial photo</label>
+      <label class="row"><input type="checkbox" id="losOn"> Where the video reaches</label>
+      <label class="row"><input type="checkbox" id="zonesOn" checked> No-fly zones</label>
+      <label class="row hidden" id="bldRow"><input type="checkbox" id="bldOn" checked> 3D buildings <output id="bldCount"></output></label>
+      <label class="row"><input type="checkbox" id="ringsOn" checked> Distance rings around the pilot</label>
+      <label class="row"><input type="checkbox" id="vol3d"> The shadows in 3D, as a lid to fly above</label>
+      <p id="volMissing" class="tx hidden">The 3D view needs an update of this scene: <code>python -m fpv3d refresh-all</code></p>
+      <button id="profBtn" class="btn hidden" title="Side view along the route: where you lose sight and how high to fly">Side view along the route</button>
+    </div>
+
+    <details class="card fold" id="pData"><summary>Position and data</summary>
+      <span id="iPilot" class="mono stack"></span><span id="iPilotNote" class="tx"></span>
+      <span id="iData" class="mono stack"></span><span id="iDataNote" class="tx"></span>
+      <div id="iCredits"></div>
+    </details>
+
+    <button id="goFly" class="btn go" type="button">Go to fly <kbd>F2</kbd></button>
+  </section>
+
+  <!-- ===================================================== 2 FLY: the field page, the live flight and training -->
+  <section data-tab="fly" id="liveSection">
+    <div class="mhead"><h2>Live flight</h2></div>
+    <!-- layout A "flight first": the flight status on top; the connection form takes its place until connected -->
+    <div id="lvHero" class="lvHero" data-state="off" role="status"><span id="liveDrone"></span>
+      <div><b id="liveLinkTxt">not connected</b><span id="liveStatus">pick the radio and connect</span></div></div>
+    <div id="liveConnectBox">
+      <div id="liveRunning" class="lvRunning hidden" role="status"><div id="liveRunningTxt" class="tx"></div>
+        <button id="liveFollowRun" class="btn primary lvWide">Follow this flight</button></div>
+      <label class="field" for="liveSrc"><span>Source</span>
+      <select id="liveSrc">
+        <option value="serial">My radio (USB cable)</option>
+        <option value="replay">Replay a flight (test)</option>
+      </select></label>
+      <div id="liveSerialRow">
+        <div class="pickrow"><select id="livePort" aria-label="Serial port"></select><button id="livePortRefresh" class="btn" aria-label="Refresh the serial ports">Refresh</button></div>
+        <div id="livePortMsg" class="tx" role="status"></div>
+      </div>
+      <div id="liveReplayRow" class="hidden">
+        <select id="liveTrack" aria-label="Flight to replay"></select>
+        <label class="field" for="liveSpeed"><span>Speed</span><select id="liveSpeed"><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+      <button id="liveConnect" class="btn primary lvWide">Connect</button>
+      <button id="liveFieldBtn" class="btn lvWide" title="One screen for the field: radio, recording, GPS, battery, blackbox and the big figures">Field page</button>
+      <details class="help"><summary>Radio setup (EdgeTX, TX15)</summary><p>
+        On the radio: <b>SYS, Hardware, USB-VCP</b> = <b>Telemetry mirror</b> (EdgeTX 2.9+; the menu name can differ slightly).
+        Plug the USB cable and choose <b>USB Serial (VCP)</b> when the radio asks. Then refresh here, pick the port and connect,
+        ideally while the drone is still on the ground so its GPS altitude gets calibrated. The drone on and bound.
+        Warnings are computed from the 3D shadows of this scene: the path of the next seconds is checked against the
+        height below which there is no line of sight to the pilot. The voice says the reason, then one action: <i>Blind zone ahead, climb 30</i>,
+        <i>No line of sight, turn left</i>, <i>Signal weak, turn back</i>. Left and right are from the drone's direction of flight.</p></details>
+    </div>
+    <div id="liveHint" class="summary tx hidden"></div>
+    <div id="liveMsg" class="tx" role="status"></div>
+    <div id="liveSilent" class="summary tx hidden"></div>
+    <div id="liveLost" class="lvLost hidden">
+      <b>Signal lost <span id="liveLostAge"></span></b>
+      <div id="liveLostText" class="tx"></div>
+      <div class="row btns"><button id="liveZoom" class="btn">Zoom</button><button id="liveCopy" class="btn">Copy GPS</button><a id="liveGeoAdmin" target="_blank" rel="noopener" class="navlink">map.geo.admin</a></div>
+    </div>
+    <div id="liveTiles" class="lvTiles hidden">
+      <div><b id="lvHeight">–</b><span>height</span></div><div><b id="lvDist">–</b><span>distance</span></div><div><b id="lvSpeed">–</b><span>speed</span></div>
+      <div><b id="lvBatt">–</b><span id="lvBattSub">battery</span></div><div><b id="lvClimb">–</b><span>climb</span></div><div><b id="lvTime">–</b><span>flight time</span></div>
+    </div>
+    <div id="lvPilot" class="lvPilot"><div id="lvPilotTxt" class="tx"></div>
+      <div class="row btns"><button id="lvPilotMe" class="btn" title="Use this device's GPS (the phone at the field)">My position</button><button id="lvPilotPick" class="btn" title="Then click the ground where you stand">Pick on the map</button><button id="lvPilotLoc" class="btn">Location's point</button></div>
+      <button id="lvPilotSave" class="btn hidden" title="Rebuilds the coloured shadow maps from here: do it at home, it takes a while">Save as this place's pilot</button>
+      <div id="livePilotText" class="tx"></div></div>
+    <div id="liveConnBar" class="lvConn hidden"><span id="liveConnTxt"></span><span class="row btns"><button id="liveEndAll" class="btn danger hidden" title="Stops the radio link for every screen">End the flight</button><button id="liveDisconnect" class="btn danger">Disconnect</button></span></div>
+    <details class="card fold"><summary>All values <em>link, battery, mode</em></summary><div id="liveVals" class="livevals"></div></details>
+  </section>
+
+  <section id="simSection" data-tab="fly">
+    <div class="mhead"><h2>Training flight</h2></div>
+    <p class="tx">Practise over this terrain before the real flight, with your radio (USB, joystick mode) or the keyboard.
+      The signal is simulated with the same model. Drone, camera and battery: Settings, Training flight.</p>
+    <div id="simInput" class="tx"></div>
+    <div class="row btns"><button id="simStart" class="btn primary">Start training flight</button><button id="simMapBtn" class="btn">Radio setup</button></div>
+  </section>
+
+  <!-- ===================================================== 3 REVIEW: the flight list (left on a wide screen) -->
+  <section data-tab="review" id="flightsSec">
+    <div class="mhead"><h2>Flights</h2><span class="lb" id="flCount"></span></div>
+    <div class="frow"><label class="vh" for="flKind">Kind of flight</label>
+      <select id="flKind"><option value="">All kinds</option><option value="live">Live logs</option><option value="blackbox">Blackbox</option><option value="sim">Training</option><option value="log">Other logs</option></select></div>
+    <select id="trackPick" aria-label="Flight" class="vh"></select>
+    <div id="flightList" role="listbox" aria-label="Flights of this place"></div>
+    <div class="bbBox">
+      <button id="bbGet" class="btn usb" title="Plug the drone in with its USB cable (no battery needed), then click">Blackbox (USB)</button>
+      <label class="row"><input type="checkbox" id="bbHere"> Add every flight to this place</label>
+      <div id="bbLog" class="bbLog tx hidden" role="status"></div>
+      <details class="help"><summary>How the blackbox download works</summary><p>For Betaflight drones that log to the
+        onboard flash or an SD card (F4, G4, F7, H7 boards). Close Betaflight Configurator first. Alpline finds the drone,
+        switches it to USB drive mode, copies the blackbox to <code>logs/blackbox/</code> and adds each flight with GPS to
+        the location where it took off (or to this one, with the box ticked). Flights already added are skipped. Unplug the
+        drone afterwards: it stays in drive mode until then. GPS must be logged: in the Configurator's Blackbox tab,
+        check that GPS is among the logged fields.</p></details>
+    </div>
+  </section>
+
+  <!-- ===================================================== 3 REVIEW: the chosen flight (right) -->
+  <section data-tab="review" id="reviewSec">
+    <div class="rvHead"><h2 id="rvName">No flight chosen</h2><div class="lb" id="rvMeta"></div><div id="rvParts" class="seg hidden" role="group" aria-label="Which log of this flight"></div></div>
+    <div id="rvCells" class="rvCells"></div>
+    <p id="trackInfo" class="tx"></p>
+    <div id="rvHud"></div>
+    <div class="frow rvPack"><label class="lb" for="batPack">Pack</label><select id="batPack" title="The pack that flew this flight: its health and landing advice follow it"></select></div>
+    <div id="batNew" class="renbox hidden">
+      <div class="row"><input id="batNewName" aria-label="Pack name" spellcheck="false" placeholder="pack 1" maxlength="40"></div>
+      <div class="row"><select id="batNewCells" aria-label="Cells"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option></select> cells
+        <input id="batNewCap" aria-label="Capacity in mAh" type="number" min="100" max="30000" step="50" value="1300"> mAh
+        <select id="batNewChem" aria-label="Chemistry" title="LiPo: 4.2 V full, keep above 3.5 V. LiPo HV: 4.35 V full. Li-ion (18650, 21700): goes down to about 3.0 V"><option value="lipo" selected>LiPo</option><option value="lihv">LiPo HV</option><option value="liion">Li-ion</option></select></div>
+      <div class="row"><button id="batNewOk" class="btn primary">Add the pack</button><button id="batNewCancel" class="btn">Cancel</button></div>
+    </div>
+    <div class="rvBtns">
+      <button id="rvCmpBtn" class="btn" type="button" aria-expanded="false" aria-controls="rvCmp">Compare</button>
+      <button id="trkRenBtn" class="btn" title="Rename this flight (file name too)">Rename</button>
+      <button id="trkDelBtn" class="btn quiet" type="button" title="Take this flight out of the location (kept in the deleted folder)">Delete</button>
+    </div>
+    <div id="trkRen" class="renbox hidden">
+      <input id="trkRenName" aria-label="New file name" spellcheck="false" placeholder="e.g. east_ridge_2026-10-11">
+      <div class="row"><span class="tx">letters, digits, _ and - (accents and emoji are removed)</span></div>
+      <div class="row"><button id="trkRenOk" class="btn primary">Rename</button><button id="trkRenCancel" class="btn">Cancel</button><span id="trkRenMsg" class="tx" role="status"></span></div>
+    </div>
+    <div id="trkDel" class="renbox hidden">
+      <p class="tx">Take this flight out of the location? It moves to the <code>deleted/</code> folder; the log it came from stays where it is.</p>
+      <div class="row"><button id="trkDelOk" class="btn danger">Delete</button><button id="trkDelCancel" class="btn">Cancel</button><span id="trkDelMsg" class="tx" role="status"></span></div>
+    </div>
+    <div id="rvCmp" class="hidden">
+      <label class="field" for="cmpPick"><span>Compare with</span><select id="cmpPick"><option value="">(none)</option></select></label>
+      <div id="cmpTable"></div>
+    </div>
+    <label class="field" for="colorMode"><span>Colour the path by</span><select id="colorMode"></select></label>
+    <div id="colorLegend" class="gradient"></div>
+    <label class="row"><input type="checkbox" id="losFollow"> Signal colours at the height of the flight</label>
+
+    <details class="card fold" id="batSection"><summary>Battery</summary>
+      <p id="batSummary" class="tx"></p>
+      <div id="batBody" class="hidden">
+        <div id="batMsg" class="tx bad" role="status"></div>
+        <div id="batTiles" class="batTiles"></div>
+        <h3 class="lb">Sag against current</h3>
+        <canvas id="batSag" class="batCanvas"></canvas>
+        <details class="help"><summary>What this shows</summary><p>Each dot: how far the cell voltage
+          dropped below its resting value at that current. A healthy pack drops little; the slope of the line is the pack's
+          internal resistance. It rises as a pack ages, and it is higher when the pack is cold or nearly empty (orange dots:
+          the last 300 mAh). Resistance needs some punch-outs in the flight to be measured.</p></details>
+        <p id="batAdvice" class="tx"></p>
+        <div id="batNotes" class="tx"></div>
+        <details id="batNoteBox" class="fold"><summary>Add a note about this pack (crash, puffing)</summary>
+          <div class="row"><select id="batNoteKind" aria-label="Kind of note"><option value="crash">Crash or hard landing</option><option value="puffed">Puffed or swollen</option><option value="damage">Damaged wrap, leads or plug</option><option value="deep">Over-discharged</option><option value="hot">Came back hot</option><option value="cold">Flown in the cold</option><option value="storage">Left full, not at storage</option><option value="repair">Repaired (plug, wrap)</option><option value="other">Other</option></select></div>
+          <div class="row"><input id="batNoteText" aria-label="Note" maxlength="500" placeholder="what happened"></div>
+          <div class="row"><button id="batNoteAdd" class="btn primary">Add (dated this flight)</button><span id="batNoteMsg" class="tx" role="status"></span></div>
+        </details>
+        <a class="navlink" href="packs.html" title="Every pack: health over time, flights, charger check">All packs and their health</a>
+      </div>
+    </details>
+
+    <details class="card fold" id="videoSec"><summary>Flight video</summary>
+      <p class="tx">Watch your goggles recording next to the 3D view, in sync with the flight.</p>
+      <label class="filebtn btn">Load video (and .srt)<input type="file" id="vFile" accept="video/*,.mp4,.mov,.mkv,.srt" multiple hidden></label>
+      <div id="videoTools" class="hidden">
+        <div id="vSync" class="tx"></div>
+        <div class="row btns">
+          <button data-nudge="-1" class="btn">−1 s</button><button data-nudge="-0.1" class="btn">−0.1</button>
+          <button data-nudge="0.1" class="btn">+0.1</button><button data-nudge="1" class="btn">+1 s</button>
+        </div>
+        <div class="row btns"><button id="vReset" class="btn">Reset sync</button><button id="vShow" class="btn">Show player</button></div>
+        <label class="row"><input type="checkbox" id="srtOn" checked> Show the .srt data on the video</label>
+        <div id="srtInfo" class="tx"></div>
+        <details class="help"><summary>How to sync</summary><p>Click <b>Linked</b> to unlink, pause the video on a clear event (props starting at arm, a sharp flip), move the timeline to the same moment in the log, then <b>Sync here</b>. A second point later in the flight also corrects drift.</p></details>
+      </div>
+    </details>
+  </section>
+  </div>
+</aside>
+
+<!-- ===================================================== SETTINGS: one page -->
+<div id="settings" hidden>
+  <nav id="setNav" aria-label="Settings sections">
+    <button type="button" data-set="warnings">Warnings <small id="warnSum"></small></button>
+    <button type="button" data-set="battery">Battery and packs <small id="setBatSum"></small></button>
+    <button type="button" data-set="radio">Radio and live flight <small id="recSum"></small></button>
+    <button type="button" data-set="link">Video and control link <small id="setLinkSum"></small></button>
+    <button type="button" data-set="training">Training flight <small id="setSimSum"></small></button>
+    <button type="button" data-set="map">Map and 3D <small id="setMapSum"></small></button>
+    <button type="button" data-set="phone">Phone <small>sharing</small></button>
+    <button type="button" data-set="look">Look <small id="setLookSum"></small></button>
+    <button type="button" data-set="files">Files and this place <small id="setFilesSum"></small></button>
+  </nav>
+  <div id="setBody">
+    <section data-set="warnings">
+      <div class="mhead"><h2>Warnings</h2><span class="tx">What you hear and see during a flight. Saved as you change it.</span></div>
+      <div class="set"><div><b>Calm</b><p class="tx">Speak only when the real signal drops. A shadow the model predicts stays on screen;
+        sound and voice wait until the radio's link quality really falls (under 85 %). On the field test the link stayed at 100 % in every predicted shadow.</p></div>
+        <label class="row"><input type="checkbox" id="warnCalm" checked> Calm warnings</label></div>
+      <div class="set"><div><b>The signal goes through</b><p class="tx">Metres below the line of sight that are still fine: trees, a ridge's edge.
+        20 m held on the field test (the link was perfect down to 18 to 25 m below). A live flight raises it by itself where the link stays good deeper.</p></div>
+        <label class="num"><input id="warnTol" type="number" min="0" max="80" step="5" value="20" aria-label="Metres below the line of sight the signal still goes through"> m below the line of sight</label></div>
+      <div class="set"><div><b>Voice and sounds</b><p class="tx">Click a sound to hear it (stereo earbuds: left and right come from that side).
+        Untick the ones you don't want: that warning then stays silent, on screen only.</p></div>
+        <div class="stack">
+          <label class="field" for="warnMode"><span>Alerts</span><select id="warnMode">
+            <option value="mixed">Sounds, and the voice the first time</option>
+            <option value="sounds">Sounds only</option>
+            <option value="voice">Voice and beeps</option>
+            <option value="off">Off (screen only)</option>
+          </select></label>
+          <div class="soundboard" id="warnBoard">
+            <label><input type="checkbox" data-g="climb" checked> climb</label><span><button data-s="climb" class="btn">▶ once</button><button data-s="climb2" class="btn">▶ twice</button></span>
+            <label><input type="checkbox" data-g="turns" checked> left, right</label><span><button data-s="left" class="btn">▶ left</button><button data-s="right" class="btn">▶ right</button></span>
+            <label><input type="checkbox" data-g="back" checked> turn back</label><span><button data-s="back" class="btn">▶ play</button></span>
+            <label><input type="checkbox" data-g="blind" checked> no sight</label><span><button data-s="blind" class="btn">▶ play</button></span>
+            <label><input type="checkbox" data-g="weak" checked> signal weak</label><span><button data-s="weak" class="btn">▶ play</button></span>
+            <label><input type="checkbox" data-g="lost" checked> signal lost</label><span><button data-s="lost" class="btn">▶ play</button></span>
+            <label><input type="checkbox" data-g="clear" checked> clear</label><span><button data-s="clear" class="btn">▶ play</button></span>
+            <label><input type="checkbox" data-g="battery" checked> battery</label><span><button data-s="battery" class="btn">▶ play</button></span>
+          </div>
+          <button id="warnTest" class="btn">Test a warning</button>
+        </div></div>
+      <div class="set"><div><b>Warn this far ahead</b><p class="tx">How early a predicted shadow shows.</p></div>
+        <label class="num"><input type="range" id="warnLook" min="3" max="10" step="1" value="5" aria-label="Seconds ahead"> <output id="warnLookOut"></output></label></div>
+      <div class="set"><div><b>On screen</b></div>
+        <select id="warnScreen" aria-label="Warning box on screen">
+          <option value="full">Full box</option>
+          <option value="compact">Small, only when warning</option>
+          <option value="off">Off (sound only)</option>
+        </select></div>
+      <div class="set"><div><b>Also during training flights</b></div>
+        <label class="row"><input type="checkbox" id="warnSim" checked> Warn during training flights</label></div>
+    </section>
+
+    <section data-set="battery">
+      <div class="mhead"><h2>Battery and packs</h2><span class="tx">From the radio's telemetry, with the pack you pick on the field page before the flight.</span></div>
+      <div class="set"><div><b>Battery warnings</b><p class="tx">Says "Half pack", "Land now" when that share is used (needs the pack's capacity and a current sensor),
+        "Battery low, land" when the cells stay under the low level for 2 s, "Battery critical" below 3.4 V resting
+        (Li-ion packs: 2.9 V under load and 3.1 V resting, set when you pick the pack). The flight is saved with this pack.</p></div>
+        <div class="stack batWarn">
+          <label class="row"><input type="checkbox" id="batWarnOn" checked> Battery warnings</label>
+          <label class="num"><input id="batWarnPct" type="number" min="50" max="95" step="5" value="80" aria-label="Land at this share of the pack"> % of the pack: land</label>
+          <label class="num"><input id="batWarnLow" aria-label="Low cell voltage, V per cell" type="number" min="3.0" max="3.6" step="0.05" value="3.3"> V per cell: low</label>
+          <label class="row"><input type="checkbox" id="batWarnHalf" checked> Say "half pack"</label>
+          <select id="batWarnPack" class="vh" aria-hidden="true" tabindex="-1"><option value="">cells from the voltage, no capacity</option></select>
+        </div></div>
+      <div class="set"><div><b>Battery chart in Review</b></div>
+        <label class="row"><input type="checkbox" id="batStripOn" checked> Chart under the playback bar (click it to jump)</label></div>
+      <div class="set"><div><b>Packs</b><p class="tx">Register your packs (capacity, cells, chemistry) and see their health over time.</p></div>
+        <a class="btn" href="packs.html">All packs</a></div>
+    </section>
+
+    <section data-set="radio">
+      <div class="mhead"><h2>Radio and live flight</h2></div>
+      <div class="set"><div><b>Recording</b></div>
+        <div class="stack">
+          <label class="row"><input type="checkbox" id="liveSave" checked> Save the flight when disconnecting</label>
+          <label class="row"><input type="checkbox" id="liveFollow" checked> Keep the drone in view</label>
+        </div></div>
+      <div class="set"><div><b>Height correction</b> <small class="lb" id="calSum"></small><p id="liveCalibInfo" class="tx"></p></div>
+        <label class="num"><input id="liveCalib" type="number" step="1" aria-label="Height correction in metres, empty for automatic"> m (empty: automatic)</label></div>
+      <div class="set"><div><b>Radio setup</b><p class="tx">On the radio: <b>SYS, Hardware, USB-VCP</b> = <b>Telemetry mirror</b>, plug in as
+        <b>USB Serial (VCP)</b>. The drone on and bound; connect while it is still on the ground. The port is picked in Fly.</p></div><span></span></div>
+    </section>
+
+    <section data-set="link">
+      <div class="mhead"><h2>Video and control link</h2><span class="tx">The system itself is picked in Prepare, My setup. Here: the exact radio values and how the shadows are drawn.</span></div>
+      <div class="set"><div><b>Exact radio values</b></div><div id="lnkAdvSlot" class="stack"></div></div>
+      <div class="set"><div><b>Colour strength on the map</b></div><input type="range" id="losOpacity" min="0" max="1" step="0.05" value="0.85" aria-label="Colour strength on the map"></div>
+      <div class="set"><div><b>Range bubble</b><p class="tx">How see-through the bubble of each link's range is.</p></div><input type="range" id="sphereOpacity" min="0" max="0.4" step="0.01" value="0.06" aria-label="Range bubble transparency"></div>
+      <div class="set"><div><b>Shadows in 3D</b><p class="tx">Below the coloured lid the drone is out of reach: fly above it to keep the link. Faint lines every 25 m of height.
+        A flat, lighter top means it goes higher than the limit you set. Switch it on in Prepare, On the map.</p></div>
+        <div id="volOpts" class="stack hidden">
+          <label class="row"><input type="checkbox" class="volLayer" data-l="los" checked> <i class="sw3" style="background:#5b4bd6"></i> Hidden by terrain</label>
+          <label class="row"><input type="checkbox" class="volLayer" data-l="loss"> <i class="sw3" style="background:#ff2d55"></i> Signal lost</label>
+          <label class="num" for="volCap"><input type="range" id="volCap" min="20" max="600" step="10" value="150"> up to <output id="volCapOut">150 m</output> above the ground</label>
+          <label class="num" for="volOpacity"><input type="range" id="volOpacity" min="0.1" max="0.9" step="0.05" value="0.45"> transparency</label>
+          <label class="row"><input type="checkbox" id="vol2dToo"> Keep the colours on the ground too</label>
+        </div></div>
+    </section>
+
+    <section data-set="training">
+      <div class="mhead"><h2>Training flight</h2><span class="tx">The drone, the camera and the battery of the training flight.</span></div>
+      <div class="set"><div><b>Drone and camera</b></div>
+        <div class="stack simset">
+          <label class="field" for="simPreset"><span>Quad</span><select id="simPreset"></select></label>
+          <label class="num" for="simTop"><input type="range" id="simTop" min="30" max="250" step="5"> top speed <output id="simTopOut"></output> km/h</label>
+          <label class="num" for="simResp"><input type="range" id="simResp" min="10" max="120" step="5"> responsiveness <output id="simRespOut"></output> ms</label>
+          <label class="field" for="simMode"><span>Mode</span><select id="simMode"><option value="angle">Angle (self-level)</option><option value="acro">Acro</option></select></label>
+          <label class="num" for="simCenter"><input type="range" id="simCenter" min="50" max="400" step="10"> center rate <output id="simCenterOut"></output> °/s</label>
+          <label class="num" for="simMax"><input type="range" id="simMax" min="200" max="1200" step="10"> max rate <output id="simMaxOut"></output> °/s</label>
+          <label class="num" for="simExpo"><input type="range" id="simExpo" min="0" max="1" step="0.05"> expo <output id="simExpoOut"></output></label>
+          <label class="num" for="simAngle"><input type="range" id="simAngle" min="20" max="80" step="5"> max angle in angle mode <output id="simAngleOut"></output>°</label>
+          <label class="num" for="simTwr"><input type="range" id="simTwr" min="2" max="12" step="0.5"> thrust to weight <output id="simTwrOut"></output></label>
+          <div id="simHover" class="tx"></div>
+          <label class="num" for="simWind"><input type="range" id="simWind" min="0" max="60" step="1"> wind <output id="simWindOut"></output> km/h</label>
+          <label class="num" for="simWindDir"><input type="range" id="simWindDir" min="0" max="355" step="5"> wind from <output id="simWindDirOut"></output></label>
+          <label class="num" for="simGust"><input type="range" id="simGust" min="0" max="100" step="5"> gusts <output id="simGustOut"></output> %</label>
+          <label class="num" for="simUptilt"><input type="range" id="simUptilt" min="0" max="60" step="1"> camera uptilt <output id="simUptiltOut"></output>°</label>
+          <label class="num" for="simFov"><input type="range" id="simFov" min="60" max="130" step="5"> field of view <output id="simFovOut"></output>°</label>
+          <label class="row"><input type="checkbox" id="simFx"> Simulate link loss (video breakup, failsafe)</label>
+        </div></div>
+      <div class="set"><div><b>Battery, throttle and feel</b><p class="tx">Throttle mid and expo work like thr_mid and thr_expo in Betaflight: copy yours so the throttle feels the same.</p></div>
+        <div class="stack simset">
+          <label class="row"><input type="checkbox" id="simBat"> Battery: the voltage drops as the pack empties and sags on punches</label>
+          <label class="num" for="simPack"><input type="range" id="simPack" min="2" max="30" step="1"> pack lasts <output id="simPackOut"></output> min hovering</label>
+          <label class="num" for="simThrMid"><input type="range" id="simThrMid" min="0.2" max="0.8" step="0.05"> throttle mid <output id="simThrMidOut"></output></label>
+          <label class="num" for="simThrExpo"><input type="range" id="simThrExpo" min="0" max="1" step="0.05"> throttle expo <output id="simThrExpoOut"></output></label>
+          <label class="num" for="simWash"><input type="range" id="simWash" min="0" max="1" step="0.1"> propwash <output id="simWashOut"></output></label>
+          <label class="row"><input type="checkbox" id="simSound"> Motor sound</label>
+          <label class="num" for="simVol"><input type="range" id="simVol" min="0" max="1" step="0.05"> volume <output id="simVolOut"></output></label>
+          <label class="row"><input type="checkbox" id="simAutoRes"> Keep it smooth: lower the resolution a little when frames get slow</label>
+        </div></div>
+    </section>
+
+    <section data-set="map">
+      <div class="mhead"><h2>Map and 3D</h2></div>
+      <div class="set"><div><b>Map style</b><p class="tx">Tactical and Sunlight draw a flat map, with no 3D terrain and no photo: light for a
+        laptop's graphics. Photo 3D is the photo on the terrain. The Map button in the top bar<span class="keyOnly"> (or the M key)</span>
+        switches between them.</p></div>
+        <div id="styleSeg" class="seg" role="group" aria-label="Map style"></div></div>
+      <div class="set"><div><b>Camera</b><p class="tx"><span id="camHint"></span>. <span class="keyOnly">Click</span><span class="onTouch">Tap</span> the ground for its height
+        and distance<span class="keyOnly">; <b>C</b> changes the camera</span>.</p></div>
+        <select id="camMode" aria-label="Camera">
+          <option value="orbit">Turn around the map</option>
+          <option value="fly">Fly freely (keyboard)</option>
+          <option value="chase">Follow the drone</option>
+          <option value="drone">From the drone (its direction of flight)</option>
+        </select></div>
+      <div class="set"><div><b>Ground model</b><p id="bldMissing" class="tx hidden"></p></div><select id="groundMode" aria-label="Ground model"></select></div>
+      <div class="set"><div><b>Detail and quality</b><p id="meshInfo" class="tx"></p></div>
+        <div class="stack">
+          <label class="row hidden" id="detailRow"><input type="checkbox" id="detailOn" checked> Extra detail near the centre of the view</label>
+          <label class="field hidden" id="qualityRow" for="quality" title="Showcase draws the whole area finer and a larger sharp close-up; it needs a strong graphics card (about 1 GB of its memory) and reloads the view"><span>Quality</span><select id="quality"><option value="normal">normal</option><option value="showcase">showcase</option></select></label>
+        </div></div>
+      <div class="set"><div><b>Around the area</b></div>
+        <div class="stack">
+          <label class="field hidden" id="surroundRow" for="surroundLook" title="Coarse terrain around the area, so the map does not end in a cut (no signal data there)"><span>Surroundings</span><select id="surroundLook"><option value="contours">contour lines</option><option value="photo">satellite photo</option><option value="relief">pale relief</option><option value="off">off</option></select></label>
+          <label class="row"><input type="checkbox" id="softEdges" checked> Soft edges: the map fades out, far terrain is hazy</label>
+          <label class="num" for="exag"><input type="range" id="exag" min="1" max="3" step="0.1" value="1"> exaggerate the relief <output id="exagOut">1.0×</output></label>
+        </div></div>
+      <div class="set"><div><b>No-fly zones</b></div>
+        <div class="stack">
+          <label class="row"><input type="checkbox" id="zonesWalls" checked> Show their height limits as walls</label>
+          <label class="row"><input type="checkbox" id="zonesInactive"> Also show zones not active today</label>
+        </div></div>
+      <div class="set"><div><b>Flight path</b><p class="tx">Speed arrow: where the drone will be in 2 s (at 1×). Acceleration arrow: how hard it speeds up, brakes or turns.
+        Both come from the GPS positions, so very short spikes are smoothed out.</p></div>
+        <div class="stack">
+          <label class="row"><input type="checkbox" id="curtainOn" checked> Height curtain under the path</label>
+          <label class="row"><input type="checkbox" id="velOn"> <span class="sw" style="background:#22d3ee"></span> Speed arrow</label>
+          <label class="row"><input type="checkbox" id="accOn"> <span class="sw" style="background:#c084fc"></span> Acceleration arrow</label>
+          <label class="row"><input type="checkbox" id="combOn"> Arrows along the whole flight</label>
+          <label class="num" for="vecScale"><input type="range" id="vecScale" min="0.25" max="5" step="0.25" value="1"> arrow length <output id="vecScaleOut">1.00×</output></label>
+          <label class="num" for="smooth"><input type="range" id="smooth" min="0.2" max="3" step="0.1" value="1"> smoothing <output id="smoothOut">1.0 s</output></label>
+        </div></div>
+    </section>
+
+    <section data-set="phone">
+      <div class="mhead"><h2>Phone</h2></div>
+      <div class="set"><div><b>Follow on a phone</b><p class="tx">The phone joins over the same Wi-Fi: start the sharing from the launcher
+        (the phone page), scan its QR code and type the PIN. A live flight then shows on every screen that follows it.</p></div>
+        <a class="btn" href="share.html">Sharing and QR code</a></div>
+    </section>
+
+    <section data-set="look">
+      <div class="mhead"><h2>Look</h2></div>
+      <div class="set"><div><b>Colours</b><p class="tx">Dark for indoors, light for sunlight at the field.</p></div><div id="themeSlot"></div></div>
+      <div class="set"><div><b>Version</b><p class="tx">Chosen when the program starts (launcher or --lite).</p></div><div id="modeSlot"></div></div>
+    </section>
+
+    <section data-set="files">
+      <div class="mhead"><h2>Files and this place</h2></div>
+      <div class="set"><div><b>This place</b><p class="tx" id="locNameShow"></p></div>
+        <div class="stack">
+          <div class="row btns"><button id="locRenBtn" class="btn" title="Rename this place">Rename</button><button id="locDelBtn" class="btn quiet" title="Delete this place (restorable)">Delete</button></div>
+          <div id="locDel" class="renbox hidden">
+            <p class="tx">Delete this place? Its file, 3D scene and training flights move to the <code>deleted/</code> folder; you can restore them from the places page.</p>
+            <div class="row"><button id="locDelOk" class="btn danger">Delete</button><button id="locDelCancel" class="btn">Cancel</button><span id="locDelMsg" class="tx" role="status"></span></div>
+          </div>
+          <div id="locRen" class="renbox hidden">
+            <label class="field" for="locRenTitle"><span>Title</span><input id="locRenTitle" placeholder="East ridge"></label>
+            <label class="field" for="locRenName"><span>File name</span><input id="locRenName" spellcheck="false" placeholder="my_spot_east"></label>
+            <p class="tx">File name: lowercase, digits, _ and -. Title: anything but emoji.</p>
+            <div class="row"><button id="locRenOk" class="btn primary">Rename</button><button id="locRenCancel" class="btn">Cancel</button><span id="locRenMsg" class="tx" role="status"></span></div>
+          </div>
+        </div></div>
+      <div class="set"><div><b>All places</b><p class="tx">Create, build, back up and restore places on the places page.</p></div><a class="btn" href="map.html">Places</a></div>
+    </section>
+  </div>
+</div>
+
+<aside id="instr" aria-label="Instruments">
+  <div class="ihead">
+    <span class="lbl">Instruments</span><span id="iMini" class="mini"></span>
+    <button id="iFold" type="button" aria-expanded="true" aria-controls="iBody" aria-label="Instruments" title="Fold or open the instruments">−</button>
+  </div>
+  <div id="iBody">
+  <div class="cell">
+    <div class="line"><span class="lbl">Video range</span><b id="iRange" class="acc">–</b></div>
+    <span id="iRangeNote" class="note"></span>
+  </div>
+  <div class="cell">
+    <div class="line"><span class="lbl" id="iSightLbl">In sight</span><b id="iSight" class="acc">–</b></div>
+    <div class="gauge" role="presentation"><i id="iSightBar"></i></div>
+    <span id="iSightNote" class="note"></span>
+    <p id="iSightWarn" class="warnin" role="status" style="display:none"></p>
+  </div>
+  <div class="cell">
+    <div class="line"><span class="lbl">Ground at pilot</span><b id="iGround">–</b></div>
+    <span id="iPilotDeg" class="note mono"></span>
+  </div>
+  <div id="iHud"></div>
+  </div>
+</aside>
+
+<div id="hud"></div>
+
+<div id="videoBox" class="hidden">
+  <div id="videoHead">
+    <span id="vName" class="muted"></span>
+    <button id="vLink" title="Link or unlink video and log">linked</button>
+    <button id="vSyncHere" title="This video frame = current log time" disabled>sync here</button>
+    <button id="vSwap" title="Swap: video full screen or 3D full screen">swap</button>
+    <button id="vClose" title="Hide player" aria-label="Hide the video player">×</button>
+  </div>
+  <div class="vwrap">
+    <video id="video" playsinline preload="auto"></video>
+    <pre id="srtLine" hidden></pre>
+  </div>
+  <div id="vTimes" class="muted small"></div>
+</div>
+<div id="pick" class="hidden"></div>
+
+<div id="simLive" class="hidden">
+  <div class="simhead"><b>TRAINING FLIGHT</b><span class="muted small">H</span><button id="simHide" title="Hide or show this box (H)">hide</button></div>
+  <div id="simBody">
+  <div class="droneRow"><span id="simDrone"></span><b id="simDroneTxt">waiting: arm to take off</b></div>
+  <p class="muted small">Arm with your arm switch (or <b>Enter</b>), throttle up and fly. <b>R</b> reset, <b>V</b> FPV or chase view, <b>Esc</b> exit.
+    Keyboard: W and S throttle, A and D yaw, arrows pitch and roll.</p>
+  <div class="row btns"><button id="simReset">reset (R)</button><button id="simExit">exit (Esc)</button></div>
+  <label class="row">Save as <input id="simName" placeholder="training 1" style="flex:1;min-width:0"></label>
+  <div class="row btns"><button id="simSave" class="primary">save training flight</button></div>
+  <div id="simMsg" class="small muted" role="status"></div>
+  </div>
+</div>
+
+<div id="simVideoFx"><span>NO SIGNAL</span></div>
+<div id="simOsd"></div>
+<div id="simMapDlg" class="hidden">
+  <div class="dlg">
+    <h2>Radio setup</h2>
+    <p class="small muted">Plug your radio in by USB and choose <b>Joystick</b> (EdgeTX and OpenTX: “USB Joystick (HID)”). Move each stick or switch and press <b>detect</b>, or pick the axis by hand. Use <b>invert</b> if a bar moves the wrong way (throttle low = bar left, stick right or up = bar right).</p>
+    <div id="simMapPad" class="small"></div>
+    <table id="simMapRows" class="maptbl"></table>
+    <div class="row btns"><button id="simMapClose" class="primary">done</button></div>
+  </div>
+</div>
+
+<div id="warnBox" class="hidden">
+  <div id="warnDial" class="dial hidden"><i id="warnHand"></i><span>12</span></div>
+  <div><div id="warnTitle"></div><div id="warnText"></div><div id="warnDetail"></div></div>
+</div>
+<div id="profile" class="hidden">
+  <div class="profHead"><span id="profInfo" class="small"></span><button id="profClose" title="Close" aria-label="Close the side view">×</button></div>
+  <canvas id="profCanvas"></canvas>
+</div>
+<footer id="timeline" class="hidden">
+  <span class="grip" id="tlGrip" title="Drag to move the playback bar, double-click to put it back">⋮⋮</span>
+  <button id="play" title="Play or pause (space)">play</button>
+  <input type="range" id="scrub" aria-label="Flight time" min="0" max="1000" value="0" step="1">
+  <span id="clock">0:00</span>
+  <select id="speed" title="Playback speed" aria-label="Playback speed">
+    <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+    <option value="2">2×</option><option value="5">5×</option><option value="10">10×</option>
+  </select>
+  <span id="batAt" class="batAt"></span>
+  <canvas id="batStrip" class="hidden" title="Click to jump there"></canvas>
+  <div id="tlLegend" class="tlLegend" aria-label="Colours of the playback bar"></div>
+  <button id="tlHide" type="button" aria-label="Hide the playback bar" title="Hide the playback bar (space still plays and pauses)">hide</button>
+</footer>
+<button id="tlShow" type="button" aria-label="Show the playback bar" title="Show the playback bar">playback ▴</button>
+
+<div id="loading">
+  <span data-scene></span>
+  <div class="spName">ALPLINE <small>by lieka</small></div>
+  <div class="spTag">FPV signal and line-of-sight planner on real terrain</div>
+  <div class="spMsg" id="loadMsg">Loading…</div>
+</div>
+<script type="module" src="js/view/app.js"></script>
+</body>
+</html>

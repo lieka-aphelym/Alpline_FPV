@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070907">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="brand/icon-192.png">
+<title>Alpline on your phone</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/pages.css">
+<script src="/api/mode.js"></script>
+<script src="js/core/theme.js"></script>
+<script src="vendor/qrcode.js"></script>
+<style>
+  .shareDrone { display: flex; gap: 14px; align-items: center; color: var(--t-fg2); margin: 10px 0 0; }
+  .grid { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .qr { background: #fff; padding: 14px; border: 1px solid var(--t-rule2); line-height: 0; }
+  .qr svg { width: 260px; height: 260px; }
+  .url { font: 700 18px var(--mono); color: var(--t-acc); word-break: break-all; }
+  .alt { font: 13px var(--mono); color: var(--t-fg2); margin-top: 6px; }
+  .grid .lbl { margin-top: 0; }
+  ol { padding-left: 18px; line-height: 1.6; } li { margin-bottom: 4px; }
+  .off { border-left: 3px solid var(--t-acc); background: var(--t-bg2); padding: 10px 12px; }
+</style>
+</head>
+<body class="subpage">
+<header id="topbar">
+  <h1 title="Alpline">Alpline <small>on your phone</small></h1>
+  <span class="grow"></span>
+  <nav id="modes" aria-label="Pages">
+    <a class="mode" href="map.html" title="Your places"><span class="k">0</span><span class="w">Places</span></a>
+    <a class="mode" href="index.html?mode=prepare" title="Can I fly here? Video reach, no-fly zones, my setup"><span class="k">1</span><span class="w">Prepare</span></a>
+    <a class="mode" href="index.html?mode=fly" title="The field page: radio, recording, GPS, battery, warnings"><span class="k">2</span><span class="w">Fly</span></a>
+    <a class="mode" href="index.html?mode=review" title="Your flights: replay, readouts, pack"><span class="k">3</span><span class="w">Review</span></a>
+  </nav>
+  <span class="grow"></span>
+</header>
+<main class="narrow">
+  <h2 class="pageTitle">Open Alpline on your phone</h2>
+  <div class="shareDrone"><span id="shareDrone"></span><span>Your phone talks to this computer over the local network: no internet needed at the field.</span></div>
+  <div id="out"></div>
+  <div class="lbl">How</div>
+  <ol>
+    <li>Phone and computer on the <b>same Wi-Fi</b>. At the field: switch on the phone's <b>hotspot</b> and connect the laptop to it.</li>
+    <li>Scan the code with the phone's camera (or type the address in Chrome and the <b>PIN</b> when asked). The PIN is remembered on the phone.</li>
+    <li id="caStep"><b>Once per phone, for the secure (https) page</b>: on the phone open <span class="url" style="font-size:14px" id="caUrl"></span> to download <i>alpline-ca.crt</i>, then Android <i>Settings → Security → More security settings → Encryption &amp; credentials → Install a certificate → CA certificate</i> and pick it. Until then Chrome shows "Your connection is not private": it still works through <i>Advanced → Proceed</i>, but keeping the screen on and the radio over USB need the certificate.</li>
+    <li>The first time, Windows may ask whether Python may use the network: allow it. If the phone can't connect, the launcher's phone check fixes the Windows firewall; McAfee or a VPN may need an exception too.</li>
+    <li><b>Install the app</b>: on the phone, Chrome menu → <b>Install app</b> (or <i>Add to Home screen</i>). Alpline then opens full screen from its own icon, without the browser bar. A real app install needs the secure page (the certificate step, shown while sharing is on); without it you get a plain shortcut. The computer still runs Alpline: the app connects to it.</li>
+  </ol>
+  <p class="muted small">The phone can look, fly the simulator, follow live telemetry and build places. Deleting and renaming only work on this computer. The radio stays plugged into the computer for live flights. The certificate is made by this PC for this PC only.</p>
+</main>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  let d = null;
+  try { d = await (await fetch('/api/share')).json(); } catch { /* not served by Alpline */ }
+  if (!d || !d.shared || !d.urls.length) {
+    document.getElementById('caStep').remove();          // no address to give while sharing is off
+    out.innerHTML = `<p class="off">Sharing with the phone is <b>off</b>. In the launcher, open the <b>Phone</b> page and switch sharing on (or start with <code>python -m fpv3d serve --lan</code>), then reload this page.</p>`;
+    return;
+  }
+  const [main, ...others] = d.urls;
+  const link = d.pin ? `${main}?k=${d.pin}` : main;            // the QR carries the PIN: no typing on the phone
+  const q = qrcode(0, 'M'); q.addData(link); q.make();
+  out.innerHTML = `<div class="lbl">Scan with your phone</div><div class="grid">
+      <div class="qr">${q.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div>
+      <div><div class="url">${main}</div>
+        ${d.pin ? `<div class="alt" style="font-size:18px;margin-top:10px">PIN <b style="color:var(--t-fg);letter-spacing:3px">${d.pin}</b></div>` : ''}
+        ${d.https ? '' : '<div class="alt off" style="margin-top:8px"><b>Not encrypted (plain http):</b> the PIN crosses the Wi-Fi in clear. Fine on your own hotspot; on a shared Wi-Fi anyone could read it. The secure page needs the <i>cryptography</i> library (the launcher offers to install it).</div>'}
+        ${others.length ? `<div class="alt">other addresses of this computer (other networks):<br>${others.join('<br>')}</div>` : ''}
+        <div class="alt">places page: ${main}map.html</div></div></div>`;
+  const ca = main.replace(/\/viewer\/$/, '/api/ca.crt');
+  if (d.https) document.getElementById('caUrl').textContent = ca; else document.getElementById('caStep').remove();
+  // a certificate made before it was limited to local addresses: offer a new one (the phone installs it again)
+  if (d.https && d.ca_limited === false) {
+    const box = document.createElement('div');
+    box.className = 'alt off'; box.style.marginTop = '8px';
+    box.innerHTML = '<b>Renew the phone certificate.</b> The one on this computer was made before Alpline limited it to '
+      + 'local addresses: a phone that trusts it would trust it for any site. The new one only works for this computer '
+      + 'on your own network. Afterwards, install it again on the phone (step 3). '
+      + '<button type="button" id="caRenew" style="margin-top:6px">Renew the certificate</button>';
+    document.getElementById('caStep').append(box);
+    document.getElementById('caRenew').onclick = async (e) => {
+      e.target.disabled = true;
+      const r = await fetch('/api/ca/renew', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(x => x.json()).catch(() => ({ error: 'no answer' }));
+      box.innerHTML = r.ok ? 'Renewed. Install the new certificate on the phone (step 3), and remove the old one there: '
+        + '<i>Settings → Security → Encryption &amp; credentials → User credentials</i>.' : 'Not renewed: ' + (r.error || '?');
+    };
+  }
+})();
+</script>
+<script type="module">
+  import { mountDrone } from './js/core/drone.js';
+  mountDrone(document.getElementById('shareDrone'), { size: 72 }).loop('ping');
+</script>
+</body>
+</html>
