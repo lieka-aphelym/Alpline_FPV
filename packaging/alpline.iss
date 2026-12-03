@@ -2,7 +2,7 @@
 ; https://jrsoftware.org/isinfo.php). Installs for the current user only: no administrator rights needed.
 ; The version comes from fpv3d/__init__.py: build_app.bat passes it as /DAppVersion=...
 #ifndef AppVersion
-  #define AppVersion "1.4.1"
+  #define AppVersion "1.4.2"
 #endif
 
 [Setup]
@@ -10,7 +10,7 @@ AppId={{6C1E7B2A-4F3D-4E59-9A7C-3B8D2E1F0A47}
 AppName=Alpline
 AppVersion={#AppVersion}
 AppPublisher=lieka
-AppPublisherURL=https://github.com/lieka-aphelym/Alp-line
+AppPublisherURL=https://github.com/lieka-aphelym/Alpline_project
 LicenseFile=..\LICENSE
 DefaultDirName={localappdata}\Programs\Alpline
 DefaultGroupName=Alpline
