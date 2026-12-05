@@ -13,6 +13,7 @@ GET  /api/live/ports | /api/live/state?since=N&screen=<page id>   live telemetry
 GET  /api/devices               USB devices now: Betaflight drones (blackbox fill), radios, busy ports (field page)
 POST /api/live/start {scene, source: serial|replay, port | track, speed, replace?} (409 while a link runs) · /api/live/stop {save}
 POST /api/blackbox {scene?}     download the blackbox from a Betaflight drone on USB, add its flights (background job)
+POST /api/blackbox/erase {step}  "check": may the drone's blackbox be erased (copied in full)? "erase" + used: do it (job)
 POST /api/delete                delete a location (moved to deleted/)  body: {"name"}, or one flight: {"scene", "flight"}
 POST /api/restore               restore it  body: {"folder"}
 POST /api/rename                rename a location or a log  body: {"kind": "location"|"log", "scene", "old", "new", "title"}
@@ -132,6 +133,9 @@ def usb_devices() -> list:
                     return True
                 w = _USB["watcher"] = Watcher(can_open, probe)
             busy = any(j.get("kind") == "blackbox" and j.get("status") == "running" for j in JOBS.values())
+            if _USB.get("busy") and not busy:
+                w.forget()                                  # a download or an erase changed the drone's fill
+            _USB["busy"] = busy
             try:
                 w.update([(p.device, p.hwid or "", p.description or "") for p in list_ports.comports()], paused=busy)
             except Exception:                               # noqa: BLE001 - no ports today is an answer too
@@ -969,6 +973,31 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
             threading.Thread(target=run_build, args=(jid, args), daemon=True).start()
             return self._json(dict(job=jid))
 
+        def _post_blackbox_erase(self, b, u):   # Review: erase the drone's blackbox, in two steps
+            from .live import LINK
+            if busy_job():
+                return self._json(dict(error=f"another job is running ({busy_job()['name']}): wait for it to finish"), 409)
+            skip = [LINK.state["port"]] if LINK.thread and LINK.thread.is_alive() and LINK.state.get("port") else []
+            if b.get("step") != "erase":
+                from .blackbox import erase_check, find_drones
+                drones = find_drones(skip)
+                if not drones:
+                    return self._json(dict(ok=False, reason="No drone found on USB. Just after a download it is still a "
+                                                            "USB drive: unplug it, plug it back in, then try again."))
+                return self._json(erase_check(drones[0]))
+            try:
+                used = int(b.get("used"))
+            except (TypeError, ValueError):
+                return self._json(dict(error="confirm the size to erase first"), 400)
+            args = ["--scenes", str(scenes_dir), "--cache", str(cache_dir), "blackbox", "--erase", "--expect-used", str(used)]
+            for p in skip:
+                args += ["--skip", p]
+            jid = new_job("erase blackbox", kind="blackbox")
+            if jid is None:
+                return self._json(dict(error="another job has just started: wait for it to finish"), 409)
+            threading.Thread(target=run_build, args=(jid, args), daemon=True).start()
+            return self._json(dict(job=jid))
+
         def _post_battery_rescan(self, b, u):   # packs page: [read battery from saved logs]
             if busy_job():
                 return self._json(dict(error=f"another job is running ({busy_job()['name']}): wait for it to finish"), 409)
@@ -1020,6 +1049,7 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
             "/api/zones": "_post_zones",
             "/api/pilot": "_post_pilot",
             "/api/blackbox": "_post_blackbox",
+            "/api/blackbox/erase": "_post_blackbox_erase",
             "/api/build": "_post_build",
             "/api/battery/rescan": "_post_battery_rescan",
             "/api/battery/pack": "_post_battery",

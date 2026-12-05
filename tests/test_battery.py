@@ -232,6 +232,41 @@ def test_blackbox_battery_end_to_end():
     assert "cell_v" in json.loads(tf.read_text(encoding="utf-8"))
 
 
+def test_renamed_flight_is_not_added_again():
+    """The drone's memory is only erased by hand, so the same blackbox is often downloaded again. A flight renamed in
+    the meantime ("vol3a") must keep its battery record, and the new download must not add a second one under the
+    old name (it did, on 5 Dec 2026: four battery records twice)."""
+    try:
+        import orangebox  # noqa: F401
+    except ImportError:
+        print("  (orangebox not installed: skipped)")
+        return
+    from make_bbl import make
+    from test_journeys import Data
+    d = Data()
+    d.location()
+    d.run("build", "locations/001_field.yaml")
+    bbl = d.dir / "LOG00003.BBL"
+    make(bbl, [dict(lat0=46.5553, lon0=7.0305, alt_m=1215, seconds=60, battery=dict(cells=6, r_cell=0.005, cap_mah=1300))])
+    out = d.run("blackbox", "--file", str(bbl)).stdout
+    fid = next(l.split()[1] for l in out.splitlines() if l.startswith("BATTERY "))
+    d.run("rename", "log", "001_field", fid, "vol3a")
+    reg = json.loads((d.dir / "battery" / "packs.json").read_text(encoding="utf-8"))
+    assert "vol3a" in reg["flights"] and fid not in reg["flights"] and reg["flights"]["vol3a"]["track"] == "vol3a"
+    assert (d.dir / "battery" / "flights" / "vol3a.json").exists()
+    assert next(t for t in d.scene("001_field")["tracks"] if t["name"] == "vol3a").get("battery") == "vol3a"
+    assert " vol3a" in (d.dir / "logs" / "blackbox" / "added.txt").read_text(encoding="utf-8")
+    out2 = d.run("blackbox", "--file", str(bbl)).stdout                # the same memory, downloaded again
+    assert "BATTERY" not in out2, out2
+    assert len(json.loads((d.dir / "battery" / "packs.json").read_text(encoding="utf-8"))["flights"]) == 1
+    # an import list written before the fix still holds the old name: the identical series is recognised anyway
+    added = d.dir / "logs" / "blackbox" / "added.txt"
+    added.write_text(added.read_text(encoding="utf-8").replace(" vol3a", " " + fid), encoding="utf-8")
+    out3 = d.run("blackbox", "--file", str(bbl)).stdout
+    assert "BATTERY" not in out3, out3
+    assert sorted(p.stem for p in (d.dir / "battery" / "flights").glob("*.json")) == ["vol3a"]
+
+
 def test_two_flights_in_the_same_minute_stay_two():
     """Flights are named by their start minute: two logs 11 s apart must not overwrite each other."""
     try:

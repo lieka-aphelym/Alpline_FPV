@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import glob
+import json
 import os
 import re
 import shutil
@@ -26,10 +27,11 @@ import struct
 import time
 from pathlib import Path
 
+from .brand import APP_NAME
 from .locations import ROOT
 
 MSP_FC_VARIANT, MSP_FC_VERSION, MSP_BOARD_INFO = 2, 3, 4
-MSP_DATAFLASH_SUMMARY, MSP_SET_REBOOT = 70, 68
+MSP_DATAFLASH_SUMMARY, MSP_DATAFLASH_ERASE, MSP_SET_REBOOT = 70, 72, 68
 REBOOT_MSC = 2                                   # Betaflight: reboot into USB mass storage mode
 LOG_GLOBS = ("*.BBL", "*.bbl", "*.BFL", "*.bfl")
 
@@ -170,6 +172,105 @@ def copy_logs(root, dest: Path):
         out.append(d)
         log(f"copied {Path(f).name} ({os.path.getsize(d) / 1e6:.1f} MB)")
     return out
+
+
+# ---------------------------------------------------------------- erasing the drone's blackbox
+# Alpline never erases by itself. The owner asked for a button, in two steps and safe: so the drone is only erased
+# when the last download copied all of its memory (same board, same number of bytes used, the files still here).
+
+def _copy_record() -> Path:
+    return ROOT / "logs" / "blackbox" / "last_copy.json"
+
+
+def _record_copy(info: dict, files, dest: Path):
+    """After a download: what the drone held and what was copied, for a later erase to check against."""
+    if not info or info.get("flash_used") is None:
+        return
+    from .safefile import write_atomic
+    rec = dict(board=info.get("board"), firmware=info.get("firmware"), flash_used=info["flash_used"],
+               copied_bytes=sum(Path(f).stat().st_size for f in files), folder=Path(dest).name,
+               files=[dict(name=Path(f).name, size=Path(f).stat().st_size) for f in files],
+               when=time.strftime("%Y-%m-%d %H:%M"))
+    write_atomic(_copy_record(), json.dumps(rec, indent=1))
+
+
+def _mb(n) -> str:
+    return f"{n / 2 ** 20:.1f} MB"
+
+
+def erase_check(drone: dict) -> dict:
+    """May this drone's blackbox be erased? {ok, reason} or {ok, used, board, when, folder}. Only when the last
+    download copied exactly what the drone holds now, and the copy is still in logs/blackbox/."""
+    used = drone.get("flash_used")
+    if used is None:
+        return dict(ok=False, reason="This drone's blackbox cannot be read over USB (an SD card, or older firmware): "
+                                     "erase it in Betaflight Configurator.")
+    if used == 0:
+        return dict(ok=False, reason="The drone's blackbox is already empty.")
+    try:
+        rec = json.loads(_copy_record().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rec = None
+    if not rec or rec.get("erased"):
+        return dict(ok=False, reason=f"Download the blackbox first: {APP_NAME} only erases what it has copied.")
+    if (rec.get("board"), rec.get("firmware"), rec.get("flash_used")) != (drone.get("board"), drone.get("firmware"), used):
+        return dict(ok=False, reason=f"The drone holds {_mb(used)}, the last download ({rec.get('when')}) copied "
+                                     f"{_mb(rec.get('flash_used') or 0)} from {rec.get('board')}: download it again first.")
+    folder = ROOT / "logs" / "blackbox" / str(rec.get("folder", ""))
+    for f in rec.get("files", []):
+        p = folder / f["name"]
+        if not p.is_file() or p.stat().st_size != f["size"]:
+            return dict(ok=False, reason=f"The copy in logs/blackbox/{rec.get('folder')} is missing or changed: "
+                                         "download the blackbox again first.")
+    if rec.get("copied_bytes", 0) < used:
+        return dict(ok=False, reason=f"The last download copied {_mb(rec.get('copied_bytes', 0))} of the {_mb(used)} "
+                                     "on the drone: erase it in Betaflight Configurator once you have checked the logs.")
+    return dict(ok=True, used=used, board=drone.get("board"), when=rec.get("when"), folder=rec.get("folder"),
+                port=drone.get("port"))
+
+
+def _flash_summary(ser):
+    fl = msp(ser, MSP_DATAFLASH_SUMMARY)
+    if not fl or len(fl) < 13:
+        return None
+    flags, _sectors, _total, used = struct.unpack("<BIII", fl[:13])
+    return bool(flags & 1), used
+
+
+def erase(port=None, expect_used=None, skip=(), timeout=180):
+    """Erase the drone's blackbox, after erase_check. expect_used: the size the owner confirmed (it must not have
+    changed in between). Prints one line per step, like the download."""
+    import serial
+    drones = [d for d in find_drones(skip) if not port or d["port"] == port]
+    if not drones:
+        raise SystemExit("No Betaflight drone found on USB. Just after a download the drone is still a USB drive: "
+                         "unplug it, plug it back in, then try again.")
+    d = drones[0]
+    chk = erase_check(d)
+    if not chk["ok"]:
+        raise SystemExit(chk["reason"])
+    if expect_used is not None and d["flash_used"] != expect_used:
+        raise SystemExit("The blackbox changed since you confirmed: nothing was erased.")
+    log(f"erasing {_mb(d['flash_used'])} on {d['board']} ({d['port']})…")
+    with serial.Serial(d["port"], 115200, timeout=0.05) as ser:
+        if msp(ser, MSP_DATAFLASH_ERASE, timeout=2) is None:
+            raise SystemExit("The drone did not take the erase: nothing changed. Erase it in Betaflight Configurator.")
+        t0 = last = time.monotonic()
+        while True:
+            time.sleep(1)
+            s = _flash_summary(ser)
+            if s and s[0] and s[1] == 0:
+                break
+            if time.monotonic() - t0 > timeout:
+                raise SystemExit("The erase did not finish in time: look at the blackbox in Betaflight Configurator.")
+            if time.monotonic() - last >= 10:
+                last = time.monotonic()
+                log(f"still erasing ({time.monotonic() - t0:.0f} s)…")
+    rec = json.loads(_copy_record().read_text(encoding="utf-8"))
+    rec["erased"] = time.strftime("%Y-%m-%d %H:%M")
+    from .safefile import write_atomic
+    write_atomic(_copy_record(), json.dumps(rec, indent=1))
+    log(f"done: the drone's blackbox is empty. Your flights stay in {APP_NAME} and in logs/blackbox/.")
 
 
 # ---------------------------------------------------------------- reading the logs
@@ -323,6 +424,9 @@ def _battery_for_old(x, f, folder, stamp, location, scenes, known=""):
     stem = known or f"{loc['name'] if loc else Path(f).stem}_bb_{when}"   # its name when it was added, if recorded
     if flight_file(stem).exists():
         return False
+    from .battery import find_same
+    if find_same(x["battery"]):                      # kept already, under the name the flight was given since
+        return False
     save_flight(stem, x["battery"], when=x["when"].strftime("%Y-%m-%d %H:%M") if x["when"] else None)
     linked = False
     if loc and loc.get("built"):
@@ -371,6 +475,7 @@ def run(port=None, file=None, location=None, scenes=None, timeout=60, skip=()):
         files = [Path(file)]
     else:
         root = None
+        info = probe(port) if port else None             # what the drone holds: checked again before any erase
         if not port:
             log("looking for the drone on USB…")
             drones = find_drones(skip)
@@ -382,6 +487,7 @@ def run(port=None, file=None, location=None, scenes=None, timeout=60, skip=()):
                 log(f"no drone on the serial ports, but {root} has blackbox files: taking them")
             else:
                 d = drones[0]
+                info = d
                 port = d["port"]
                 used = d.get("flash_used")
                 log(f"found {d['board']}, {d['firmware']} on {port}"
@@ -405,6 +511,7 @@ def run(port=None, file=None, location=None, scenes=None, timeout=60, skip=()):
         files = copy_logs(root, dest)
         if not files:
             raise SystemExit("The drive has no blackbox files.")
+        _record_copy(info, files, dest)
     seen_file = ROOT / "logs" / "blackbox" / "added.txt"   # flights already added: downloading again skips them
     try:
         seen = {}

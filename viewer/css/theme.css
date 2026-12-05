@@ -137,8 +137,9 @@ details.help summary { font-family: var(--mono); }
 :root[data-theme="light"] #jobLog, :root[data-theme="light"] .joblog { background: var(--t-bg2) !important; color: var(--t-fg) !important; }
 .prog, .steps li, .loclist .badge, .bar, .bar i { border-radius: 0 !important; }
 
-/* segmented choices (map page shape, etc.): the chosen one is filled */
-#panel .shape button.on, #panel button.on:not(.rail button):not(.themeSw button) { background: var(--t-acc) !important; color: var(--t-acc-fg) !important; border-color: var(--t-acc) !important; }
+/* segmented choices (map page shape, etc.): the chosen one is filled. Not a row of the flight list: it has its own
+   look (a bar on the left, the name in the accent colour), and filled it showed a yellow name on yellow on the phone */
+#panel .shape button.on, #panel button.on:not(.rail button):not(.themeSw button):not(.fl) { background: var(--t-acc) !important; color: var(--t-acc-fg) !important; border-color: var(--t-acc) !important; }
 #panel select { min-width: 0; max-width: 100%; }
 
 /* ---------- thin scrollbars: a hairline that only stands out on hover ---------- */

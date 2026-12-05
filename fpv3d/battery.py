@@ -357,6 +357,49 @@ def link_track(fid: str, scene: str, track: str, root: Path | None = None):
             _save(d, root)
 
 
+def rename_flight(old: str, new: str, root: Path | None = None) -> bool:
+    """A flight's 3D track was renamed: its battery series and its entry follow (file, name, track), so the packs page
+    shows the new name and a blackbox downloaded again finds the flight. True when something changed."""
+    root = Path(root) if root else DATA
+    with _locked(root):
+        d = _load(root)
+        changed = False
+        for fl in d["flights"].values():
+            if fl.get("track") == old:
+                fl["track"] = new
+                changed = True
+        if old in d["flights"] and new not in d["flights"] and not flight_file(new, root).exists():
+            src = flight_file(old, root)
+            if src.exists():
+                src.rename(flight_file(new, root))
+            fl = d["flights"].pop(old)
+            fl["file"] = f"flights/{new}.json"
+            d["flights"][new] = fl
+            changed = True
+        if changed:
+            _save(d, root)
+    return changed
+
+
+def find_same(s: dict, root: Path | None = None) -> str | None:
+    """The stored flight with exactly this series (times and volts), whatever its name: a blackbox downloaded again
+    (Alpline never erases the drone's memory) must not add a second record of a flight renamed since."""
+    root = Path(root) if root else DATA
+    folder = store_dir(root) / "flights"
+    try:
+        want = json.loads(json.dumps({"t": s.get("t"), "v": s.get("v")}))     # the numbers as a saved file holds them
+    except (TypeError, ValueError):
+        return None
+    for f in sorted(folder.glob("*.json")) if folder.exists() else []:
+        try:
+            o = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if o.get("t") == want["t"] and o.get("v") == want["v"]:
+            return f.stem
+    return None
+
+
 def _pack_args(d, pid):
     p = next((p for p in d["packs"] if p["id"] == pid), None)
     return dict(capacity=p.get("capacity"), cells=p.get("cells"), chemistry=p.get("chemistry", "lipo")) if p else {}

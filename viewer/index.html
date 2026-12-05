@@ -188,12 +188,17 @@
       <button id="bbGet" class="btn usb" title="Plug the drone in with its USB cable (no battery needed), then click">Blackbox (USB)</button>
       <label class="row"><input type="checkbox" id="bbHere"> Add every flight to this place</label>
       <div id="bbLog" class="bbLog tx hidden" role="status"></div>
+      <button id="bbErase" class="btn" type="button" title="Only once Alpline has copied all of it">Erase the drone's blackbox…</button>
+      <div id="bbEraseBox" class="renbox tx hidden" role="status"></div>
       <details class="help"><summary>How the blackbox download works</summary><p>For Betaflight drones that log to the
         onboard flash or an SD card (F4, G4, F7, H7 boards). Close Betaflight Configurator first. Alpline finds the drone,
         switches it to USB drive mode, copies the blackbox to <code>logs/blackbox/</code> and adds each flight with GPS to
         the location where it took off (or to this one, with the box ticked). Flights already added are skipped. Unplug the
         drone afterwards: it stays in drive mode until then. GPS must be logged: in the Configurator's Blackbox tab,
-        check that GPS is among the logged fields.</p></details>
+        check that GPS is among the logged fields.</p><p><b>Erase the drone's blackbox</b> empties the drone's memory,
+        in two steps: Alpline first checks that its last download copied all of it (same drone, same size, the files
+        still in <code>logs/blackbox/</code>) and says what will go, then erases only after you confirm. Unplug and plug
+        the drone back in after a download first. SD cards are erased in the Configurator.</p></details>
     </div>
   </section>
 

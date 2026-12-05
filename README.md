@@ -259,7 +259,13 @@ Plug the drone in with its USB cable (no battery needed), close Betaflight Confi
    (tick *add every flight to this location* to force the open one). Flights outside every location are kept as CSV.
 
 Downloading again skips flights already added (`logs/blackbox/added.txt`). The drone stays in drive mode until you unplug
-it. GPS must be among the logged fields (Configurator → Blackbox). Erase the flash in the Configurator when you want.
+it. GPS must be among the logged fields (Configurator → Blackbox).
+
+Alpline never erases the drone by itself. **Erase the drone's blackbox…** (under the download button) empties its
+onboard flash in two steps: it first checks that the last download copied all of it (same board, same number of bytes,
+the files still in `logs/blackbox/`) and shows what will go, then erases after you confirm, and refuses if the drone
+changed in between. Unplug and plug the drone back in after a download first (it is still a USB drive). An SD card is
+erased in the Configurator. From a terminal: `python -m fpv3d blackbox --erase`.
 Logs are read with [orangebox](https://github.com/atomgomba/orangebox) 0.4.0 (GPL-3; 0.5.0 does not install with pip).
 
 ## More
