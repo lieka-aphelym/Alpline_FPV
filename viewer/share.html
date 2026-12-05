@@ -73,21 +73,27 @@
         <div class="alt">places page: ${main}map.html</div></div></div>`;
   const ca = main.replace(/\/viewer\/$/, '/api/ca.crt');
   if (d.https) document.getElementById('caUrl').textContent = ca; else document.getElementById('caStep').remove();
-  // a certificate made before it was limited to local addresses: offer a new one (the phone installs it again)
-  if (d.https && d.ca_limited === false) {
+  // a certificate made before it was limited to local addresses, or before it carried this computer's name: offer a
+  // new one (the phone installs it again)
+  if (d.https && (d.ca_limited === false || d.ca_named === false)) {
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // a computer name is text
     const box = document.createElement('div');
     box.className = 'alt off'; box.style.marginTop = '8px';
-    box.innerHTML = '<b>Renew the phone certificate.</b> The one on this computer was made before Alpline limited it to '
-      + 'local addresses: a phone that trusts it would trust it for any site. The new one only works for this computer '
-      + 'on your own network. Afterwards, install it again on the phone (step 3). '
+    const why = d.ca_limited === false
+      ? 'The one on this computer was made before Alpline limited it to local addresses: a phone that trusts it would '
+        + 'trust it for any site. The new one only works for this computer on your own network.'
+      : 'The one on this computer has the same name as on every other computer running Alpline, so the phone lists them '
+        + 'all alike. The new one carries this computer\'s name.';
+    box.innerHTML = '<b>Renew the phone certificate.</b> ' + why + ' Afterwards, install it again on the phone (step 3). '
       + '<button type="button" id="caRenew" style="margin-top:6px">Renew the certificate</button>';
     document.getElementById('caStep').append(box);
     document.getElementById('caRenew').onclick = async (e) => {
       e.target.disabled = true;
       const r = await fetch('/api/ca/renew', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
         .then(x => x.json()).catch(() => ({ error: 'no answer' }));
-      box.innerHTML = r.ok ? 'Renewed. Install the new certificate on the phone (step 3), and remove the old one there: '
-        + '<i>Settings → Security → Encryption &amp; credentials → User credentials</i>.' : 'Not renewed: ' + (r.error || '?');
+      box.innerHTML = r.ok ? `Renewed: <b>${esc(r.name || '')}</b>. Install the new certificate on the phone (step 3), and `
+        + 'remove the old one there: <i>Settings → Security → Encryption &amp; credentials → User credentials</i>.'
+        : 'Not renewed: ' + esc(r.error || '?');
     };
   }
 })();

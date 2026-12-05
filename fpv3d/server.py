@@ -554,9 +554,11 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
                     if not SHARE["on"]:
                         return self._json(dict(shared=False, urls=[]))
                     scheme, p = ("https", SHARE["https_port"]) if SHARE["https_port"] else ("http", SHARE["port"])
-                    from .tlscert import limited
-                    return self._json(dict(shared=True, https=bool(SHARE["https_port"]), pin=SHARE["pin"] if self._local() else None,
-                                           ca_limited=bool(SHARE["https_port"]) and limited(),
+                    from .tlscert import ca_name, limited, named
+                    tls = bool(SHARE["https_port"])
+                    return self._json(dict(shared=True, https=tls, pin=SHARE["pin"] if self._local() else None,
+                                           ca_limited=tls and limited(), ca_named=tls and named(),
+                                           ca_name=ca_name() if tls else "",
                                            urls=[f"{scheme}://{ip}:{p}/viewer/" for ip in lan_addresses()],
                                            phones=list(PHONE_LOG) if self._local() else []))
                 if u.path == "/api/ca.crt":      # the private CA to install once on the phone (public, no PIN)
@@ -1000,7 +1002,7 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
                 return self._json(dict(error="the secure page is not running: share on the network first"), 409)
             cert, key = tlscert.renew(lan_addresses())
             SHARE["tls"].load_cert_chain(cert, key)
-            return self._json(dict(ok=True, limited=tlscert.limited()))
+            return self._json(dict(ok=True, limited=tlscert.limited(), name=tlscert.ca_name()))
 
         # address -> handler. Other devices (the phone) may look, fly and build; the LOCAL addresses (delete, rename)
         # only answer this computer. A new address = one method above + one line here.
@@ -1081,6 +1083,29 @@ def pin_cookie(pin: str) -> str:
     return hmac.new(_COOKIE_KEY, str(pin).encode(), hashlib.sha256).hexdigest()[:40]
 
 
+def refresh_certificate(ctx) -> bool:
+    """Remake the https certificate if this computer's addresses changed (or it nears its end) and give it to the
+    running server. True when it changed. Without this, a server started before the Wi-Fi had an address (a Raspberry
+    Pi at boot, a laptop before joining the hotspot) kept a certificate for 127.0.0.1 only: "not secure" on the phone."""
+    from . import tlscert
+    before = tlscert.SRV_CRT.stat().st_mtime_ns if tlscert.SRV_CRT.exists() else None
+    cert, key = tlscert.ensure(lan_addresses())
+    if tlscert.SRV_CRT.stat().st_mtime_ns == before:
+        return False
+    ctx.load_cert_chain(cert, key)            # new connections get it; open ones keep theirs
+    return True
+
+
+def keep_certificate_fresh(ctx, every_s: float = 30):
+    while True:
+        time.sleep(every_s)
+        try:
+            if refresh_certificate(ctx):
+                print(f"       new https certificate for {', '.join(lan_addresses()) or 'this computer only'}")
+        except Exception as ex:                # a bad moment (no network, a file being written): try again later
+            print(f"       https certificate not refreshed ({ex})")
+
+
 def serve(port: int, scenes_dir: Path, cache_dir: Path, open_path: str = "/viewer/", open_browser=True, lan=False):
     import webbrowser
     socketserver.ThreadingTCPServer.allow_reuse_address = True
@@ -1109,6 +1134,7 @@ def serve(port: int, scenes_dir: Path, cache_dir: Path, open_path: str = "/viewe
                     hs = socketserver.ThreadingTCPServer((host, port + 443), handler)
                     hs.socket = ctx.wrap_socket(hs.socket, server_side=True)
                     threading.Thread(target=hs.serve_forever, daemon=True).start()
+                    threading.Thread(target=keep_certificate_fresh, args=(ctx,), daemon=True).start()
                     scheme, p = "https", port + 443
                     SHARE["https_port"] = p
                 except Exception as ex:
