@@ -4,17 +4,9 @@ What changed in each release of Alpline. Newest first.
 
 ## Unreleased
 
-- **A blackbox downloaded again adds nothing twice.** Alpline never erases the drone's memory, so the same flights
-  come back at every download. A flight renamed since ("vol3a") got a second battery record under its old name;
-  renaming a flight now renames its battery record too, and an identical battery record is never added again.
-- **Erase the drone's blackbox from Alpline**, also from the phone (Review, under *Blackbox (USB)*). Two steps: Alpline
-  checks that its last download copied all of the drone's memory and says what will go, then erases only after you
-  confirm. It refuses when the drone holds anything not copied.
-- **The field page knows which USB device is which** after replugging: on a Raspberry Pi the radio and the drone
-  can swap port names, and the drone was then shown as a radio. Its blackbox fill is also read again after a
-  download or an erase.
-- **The chosen flight is readable on the phone.** In *Review*, the selected row showed a yellow name on a yellow
-  background; it now looks as on the computer: a bar on the left and the name in yellow.
+- **The project's address is now <https://github.com/lieka-aphelym/Alpline_FPV>**, and the online demo
+  <https://lieka-aphelym.github.io/Alpline_FPV/>. GitHub sends the old repository address on to the new one, but the
+  old demo address no longer opens: the links in the README, the installer and this changelog point to the new ones.
 
 ## 1.4.3 (December 2026)
 
@@ -29,9 +21,9 @@ Clearer phone certificates for anyone running Alpline on more than one computer,
 
 ## 1.4.2 (December 2026)
 
-Alpline has moved to a new home: <https://github.com/lieka-aphelym/Alpline_project>. The app itself works as in 1.4.1.
+Alpline has moved to a new home: <https://github.com/lieka-aphelym/Alpline_FPV>. The app itself works as in 1.4.1.
 
-- **New address** for downloads, the online demo (<https://lieka-aphelym.github.io/Alpline_project/>) and issues. The
+- **New address** for downloads, the online demo (<https://lieka-aphelym.github.io/Alpline_FPV/>) and issues. The
   installer's link and the demo's download button point there.
 - The old repository stays online, read-only, with the source of every 1.x release published there.
 
@@ -316,7 +308,7 @@ downloads its tiles again.
   out past Switzerland, the whole map is the satellite picture.
 - **New logo:** an edelweiss that is also a propeller, with three small chevrons for the signal; the icon is the
   same flower on the Swiss red square.
-- **Online demo:** the 3D viewer runs in the browser at <https://lieka-aphelym.github.io/Alpline_project/>, with a
+- **Online demo:** the 3D viewer runs in the browser at <https://lieka-aphelym.github.io/Alpline_FPV/>, with a
   ready-built place (Rochers de Naye) and a demo flight. It has no building, no live flight and no sharp close-up.
 
 ## 1.1.0 (November 2026)
