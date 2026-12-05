@@ -2,7 +2,9 @@
 
 What changed in each release of Alpline. Newest first.
 
-## Unreleased
+## 1.4.3 (December 2026)
+
+Clearer phone certificates for anyone running Alpline on more than one computer, such as a PC and a Raspberry Pi. After updating, the phone page offers to renew the certificate once: install the new one on the phone and remove the old "Alpline local CA (this PC only)".
 
 - **The phone certificate carries the computer's name** ("Alpline CA, my-pc"), so with Alpline on a PC and on a
   Raspberry Pi the phone's list of certificates tells them apart. An existing certificate keeps working; the phone page
