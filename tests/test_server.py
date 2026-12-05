@@ -305,6 +305,77 @@ def test_phone_certificate_only_vouches_for_this_network():
     assert tlscert.CA_CRT.read_bytes() != old and tlscert.limited()
 
 
+def test_phone_certificate_carries_the_device_name():
+    """With Alpline on a PC and on a Raspberry Pi, the phone listed the same "Alpline local CA (this PC only)" twice.
+    A new CA is named after its computer; one with the old generic name is reported, so the phone page offers a new one."""
+    from fpv3d import tlscert
+    if not tlscert.available():
+        print("        (skipped: the cryptography package is not installed)")
+        return
+    import datetime as dt
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.x509.oid import NameOID
+    d = _TMP / "tls_named"
+    tlscert.DIR = d
+    tlscert.CA_CRT, tlscert.CA_KEY = d / "alpline-ca.crt", d / "ca.key"
+    tlscert.SRV_CRT, tlscert.SRV_KEY, tlscert.SRV_META = d / "server.crt", d / "server.key", d / "server.json"
+    assert not tlscert.named() and tlscert.ca_name() == ""                   # no CA yet
+    real = tlscert.socket.gethostname
+    try:
+        tlscert.socket.gethostname = lambda: "field-box.lan"
+        assert tlscert.device_name() == "field-box"
+        tlscert.ensure(["192.168.1.20"])
+        assert tlscert.ca_name() == "Alpline CA, field-box" and tlscert.named()
+        tlscert.socket.gethostname = lambda: "<b>"                           # nothing usable: a plain fallback
+        assert tlscert.device_name() == "b"
+        tlscert.socket.gethostname = lambda: "%%%"
+        assert tlscert.device_name() == "this computer"
+    finally:
+        tlscert.socket.gethostname = real
+    key = tlscert._key()                                                     # a CA as Alpline made them before
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, tlscert.OLD_CA_NAME)])
+    now = dt.datetime.now(dt.timezone.utc)
+    old = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+           .serial_number(1).not_valid_before(now).not_valid_after(now + dt.timedelta(days=30)).sign(key, hashes.SHA256()))
+    assert not tlscert.named(old)
+
+
+def test_certificate_follows_a_new_address_while_running():
+    """A server started before the Wi-Fi had an address (a Raspberry Pi at boot) kept a certificate for 127.0.0.1
+    only, and the phone said "not secure" until a restart. The running server now remakes it and loads it."""
+    from fpv3d import server, tlscert
+    if not tlscert.available():
+        print("        (skipped: the cryptography package is not installed)")
+        return
+    from cryptography import x509
+    d = _TMP / "tls_refresh"
+    tlscert.DIR = d
+    tlscert.CA_CRT, tlscert.CA_KEY = d / "alpline-ca.crt", d / "ca.key"
+    tlscert.SRV_CRT, tlscert.SRV_KEY, tlscert.SRV_META = d / "server.crt", d / "server.key", d / "server.json"
+
+    class Ctx:
+        loaded = []
+
+        def load_cert_chain(self, cert, key):
+            self.loaded.append(cert)
+
+    real = server.lan_addresses
+    try:
+        server.lan_addresses = lambda: []                                    # at boot: no network yet
+        tlscert.ensure([])
+        ctx = Ctx()
+        assert not server.refresh_certificate(ctx) and not ctx.loaded        # nothing changed: nothing reloaded
+        server.lan_addresses = lambda: ["192.168.1.20"]                      # the Wi-Fi came up
+        assert server.refresh_certificate(ctx) and len(ctx.loaded) == 1
+        cert = x509.load_pem_x509_certificate(tlscert.SRV_CRT.read_bytes())
+        san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        assert "192.168.1.20" in [str(i) for i in san.get_values_for_type(x509.IPAddress)]
+        assert not server.refresh_certificate(ctx) and len(ctx.loaded) == 1
+    finally:
+        server.lan_addresses = real
+
+
 def test_place_search_worldwide():
     """The map page's search: a typed position is used as it is; Swiss places come from swisstopo; a foreign name
     (swisstopo answers those with far-fetched Swiss ones) comes from the worldwide search, which is only asked when

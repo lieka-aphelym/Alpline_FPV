@@ -2,6 +2,15 @@
 
 What changed in each release of Alpline. Newest first.
 
+## Unreleased
+
+- **The phone certificate carries the computer's name** ("Alpline CA, my-pc"), so with Alpline on a PC and on a
+  Raspberry Pi the phone's list of certificates tells them apart. An existing certificate keeps working; the phone page
+  offers to renew it, then install the new one on the phone and remove the old one.
+- **The secure page follows a new address.** A server started before the Wi-Fi was up (a Raspberry Pi at boot, a
+  laptop before joining a hotspot) kept a certificate for the computer alone, and the phone said "not secure" until a
+  restart. The server now notices the new address within half a minute and remakes the certificate.
+
 ## 1.4.2 (December 2026)
 
 Alpline has moved to a new home: <https://github.com/lieka-aphelym/Alpline_project>. The app itself works as in 1.4.1.
