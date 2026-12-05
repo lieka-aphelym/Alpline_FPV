@@ -220,9 +220,27 @@ def rename_track(scene: str, old: str, new: str, scenes_dir: Path, log=print):
     t["name"], t["file"] = new, f"tracks/{new}.json"
     if not t.get("log_options"):
         t.pop("log_options", None)
+    # 3. its battery record and its line in the blackbox import list follow: otherwise a blackbox downloaded again
+    #    (the drone's memory is only erased by hand) no longer recognises the flight and adds its battery a second time
+    from .battery import rename_flight
+    if rename_flight(old, new) and t.get("battery") == old:
+        t["battery"] = new
+    _rename_in_added(old, new)
     _write_meta(sd, meta)
     log(f"track: {scene}/{old} -> {new}")
     return new
+
+
+def _rename_in_added(old: str, new: str):
+    """logs/blackbox/added.txt lists "<fingerprint> <name>" for each flight downloaded: keep the name current."""
+    f = LOGS / "blackbox" / "added.txt"
+    try:
+        lines = f.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    out = [f"{p[0]} {new}" if len(p) > 1 and p[1] == old else line for line, p in ((ln, ln.split()) for ln in lines)]
+    if out != lines:
+        write_atomic(f, "\n".join(out) + "\n")
 
 
 # ---------------------------------------------------------------- tidy everything

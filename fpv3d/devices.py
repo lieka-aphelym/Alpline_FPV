@@ -35,19 +35,26 @@ class Watcher:
     def __init__(self, can_open, probe):
         self.can_open, self.probe = can_open, probe
         self.known: dict = {}
+        self.ids: dict = {}            # port -> the USB id seen when it was asked (holds the device's serial number)
+
+    def forget(self):
+        """Ask every port again at the next update: after a blackbox job the drone's fill is not what it was."""
+        self.known.clear(); self.ids.clear()
 
     def update(self, ports, paused=False):
         """ports: [(device, hwid, description)]. Returns (changed, newly plugged drones)."""
         changed, new_drones = False, []
         current = {d: (h, desc) for d, h, desc in ports if is_usb(h)}
         for dev in list(self.known):
-            if dev not in current:
-                self.known.pop(dev); changed = True
+            # gone, or another device now (on Linux the radio and the drone swap /dev/ttyACM0 and 1 when replugged)
+            if dev not in current or self.ids.get(dev, current[dev][0]) != current[dev][0]:
+                self.known.pop(dev); self.ids.pop(dev, None); changed = True
         if paused:
             return changed, new_drones
-        for dev, (_h, desc) in current.items():
+        for dev, (h, desc) in current.items():
             if dev in self.known and self.known[dev]["kind"] != "busy":
                 continue
+            self.ids[dev] = h
             new = classify(dev, desc, self.can_open, self.probe)
             if self.known.get(dev) != new:
                 if new["kind"] == "drone" and self.known.get(dev, {}).get("kind") != "drone":
