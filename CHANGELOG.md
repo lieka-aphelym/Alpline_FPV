@@ -7,6 +7,17 @@ What changed in each release of Alpline. Newest first.
 - **The project's address is now <https://github.com/lieka-aphelym/Alpline_FPV>**, and the online demo
   <https://lieka-aphelym.github.io/Alpline_FPV/>. GitHub sends the old repository address on to the new one, but the
   old demo address no longer opens: the links in the README, the installer and this changelog point to the new ones.
+- **A blackbox downloaded again adds nothing twice.** Alpline never erases the drone's memory, so the same flights
+  come back at every download. A flight renamed since ("vol3a") got a second battery record under its old name;
+  renaming a flight now renames its battery record too, and an identical battery record is never added again.
+- **Erase the drone's blackbox from Alpline**, also from the phone (Review, under *Blackbox (USB)*). Two steps: Alpline
+  checks that its last download copied all of the drone's memory and says what will go, then erases only after you
+  confirm. It refuses when the drone holds anything not copied.
+- **The field page knows which USB device is which** after replugging: on a Raspberry Pi the radio and the drone
+  can swap port names, and the drone was then shown as a radio. Its blackbox fill is also read again after a
+  download or an erase.
+- **The chosen flight is readable on the phone.** In *Review*, the selected row showed a yellow name on a yellow
+  background; it now looks as on the computer: a bar on the left and the name in yellow.
 
 ## 1.4.3 (December 2026)
 
