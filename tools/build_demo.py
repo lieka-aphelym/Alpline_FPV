@@ -20,7 +20,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RELEASES = "https://github.com/lieka-aphelym/Alpline_project/releases/latest"
+RELEASES = "https://github.com/lieka-aphelym/Alpline_FPV/releases/latest"
 
 DEMO_JS = """// The online demo has no Alpline server: this stands in for /api/mode.js.
 window.FPV3D_MODE = 'full';
