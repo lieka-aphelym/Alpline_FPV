@@ -9,16 +9,16 @@ Alpline builds a 3D map of any place in Switzerland from **swisstopo open data**
 
 ## Get it
 
-- **Try it first in your browser:** the [online demo](https://lieka-aphelym.github.io/Alpline_project/) opens a ready-built
+- **Try it first in your browser:** the [online demo](https://lieka-aphelym.github.io/Alpline_FPV/) opens a ready-built
   place with a demo flight, nothing to install (building your own places needs the app).
 - **Windows, no Python needed:** download `AlplineSetup.exe` from the
-  [latest release](https://github.com/lieka-aphelym/Alpline_project/releases/latest) and run it. It installs for your user
+  [latest release](https://github.com/lieka-aphelym/Alpline_FPV/releases/latest) and run it. It installs for your user
   only (no administrator rights). The installer is not signed, so Windows SmartScreen may ask once: *More info* →
   *Run anyway*.
 - **From the source** (Windows / macOS / Linux): see [Setup](#setup-windows--macos--linux-python--39) below.
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md). Found a problem or have an idea? Open an
-[issue](https://github.com/lieka-aphelym/Alpline_project/issues), with `logs/errors.txt` from your files folder if something
+[issue](https://github.com/lieka-aphelym/Alpline_FPV/issues), with `logs/errors.txt` from your files folder if something
 failed.
 
 ## How it is organised
@@ -177,8 +177,8 @@ running on the computer; when it can't reach it, it says so instead of a browser
 ## Setup (Windows / macOS / Linux, Python ≥ 3.9)
 
 ```bash
-git clone https://github.com/lieka-aphelym/Alpline_project.git
-cd Alpline_project
+git clone https://github.com/lieka-aphelym/Alpline_FPV.git
+cd Alpline_FPV
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -290,7 +290,7 @@ Ideas for future versions. These are intentions, not promises, and there are no 
 **Ideas**
 - **Planes and VTOL:** fixed-wing and VTOL aircraft next to quads, in the training flight and in replay. (main focus remain on quadcopters)
 
-Have a wish or want to help ? Open an [issue](https://github.com/lieka-aphelym/Alpline_project/issues).
+Have a wish or want to help ? Open an [issue](https://github.com/lieka-aphelym/Alpline_FPV/issues).
 
 ## Data
 
