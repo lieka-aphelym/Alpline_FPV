@@ -2,6 +2,20 @@
 
 What changed in each release of Alpline. Newest first.
 
+## Unreleased
+
+- **A blackbox downloaded again adds nothing twice.** Alpline never erases the drone's memory, so the same flights
+  come back at every download. A flight renamed since ("vol3a") got a second battery record under its old name;
+  renaming a flight now renames its battery record too, and an identical battery record is never added again.
+- **Erase the drone's blackbox from Alpline**, also from the phone (Review, under *Blackbox (USB)*). Two steps: Alpline
+  checks that its last download copied all of the drone's memory and says what will go, then erases only after you
+  confirm. It refuses when the drone holds anything not copied.
+- **The field page knows which USB device is which** after replugging: on a Raspberry Pi the radio and the drone
+  can swap port names, and the drone was then shown as a radio. Its blackbox fill is also read again after a
+  download or an erase.
+- **The chosen flight is readable on the phone.** In *Review*, the selected row showed a yellow name on a yellow
+  background; it now looks as on the computer: a bar on the left and the name in yellow.
+
 ## 1.4.3 (December 2026)
 
 Clearer phone certificates for anyone running Alpline on more than one computer, such as a PC and a Raspberry Pi. After updating, the phone page offers to renew the certificate once: install the new one on the phone and remove the old "Alpline local CA (this PC only)".

@@ -54,6 +54,31 @@ def test_watcher_follows_plugging():
     assert len(probes) == n and "COM9" not in w.known                     # nothing is probed while paused
 
 
+def test_watcher_sees_a_new_device_on_the_same_port():
+    """On the Pi the radio was /dev/ttyACM0; replugged, the drone took that name and the list still said "radio".
+    A port is asked again when the USB id behind it changes; forget() asks all again (after a blackbox job)."""
+    probes = []
+
+    def probe(dev):
+        probes.append(dev)
+        return dict(BF, port=dev) if drone_on == dev else None
+    drone_on = None
+    w = Watcher(lambda d: True, probe)
+    radio, fc = "USB VID:PID=0483:5740 SER=200364500000", "USB VID:PID=0483:5740 SER=375C374D3335"
+    w.update([("ttyACM0", radio, "TX15 Serial Port")])
+    assert w.known["ttyACM0"]["kind"] == "radio"
+    drone_on = "ttyACM0"                                    # between two looks: the drone now has that name
+    ch, new = w.update([("ttyACM0", fc, "Betaflight STM32F7x2"), ("ttyACM1", radio, "TX15 Serial Port")])
+    assert ch and w.known["ttyACM0"]["kind"] == "drone" and [d["port"] for d in new] == ["ttyACM0"]
+    assert w.known["ttyACM1"]["kind"] == "radio"
+    n = len(probes)
+    w.update([("ttyACM0", fc, "Betaflight STM32F7x2"), ("ttyACM1", radio, "TX15 Serial Port")])
+    assert len(probes) == n                                 # same devices: not asked again
+    w.forget()
+    w.update([("ttyACM0", fc, "Betaflight STM32F7x2"), ("ttyACM1", radio, "TX15 Serial Port")])
+    assert len(probes) == n + 2                             # after a blackbox job: everything asked again
+
+
 def test_drone_text():
     t, d = drone_text(dict(BF))
     assert "FLWO" in t and "COM7" in t and d == "blackbox: 3.0 of 16 MB used"

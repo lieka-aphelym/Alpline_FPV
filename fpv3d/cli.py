@@ -230,6 +230,9 @@ def cmd_add_log(a):
 
 def cmd_blackbox(a):
     from .blackbox import run
+    if a.erase:                                  # empty the drone's blackbox, once a download copied all of it
+        from .blackbox import erase
+        return erase(port=a.port, expect_used=a.expect_used, skip=a.skip or ())
     if a.saved:                                  # read the logs kept from earlier downloads again (battery data)
         from .blackbox import rescan_saved
         return rescan_saved(scenes=a.scenes)
@@ -418,6 +421,9 @@ def main(argv=None):
     bb.add_argument("--saved", action="store_true",
                     help="read the blackbox files kept in logs/blackbox/ again: adds the battery data of flights added "
                          "before the battery analysis (and any flight not added yet)")
+    bb.add_argument("--erase", action="store_true",
+                    help="erase the drone's blackbox: only when the last download copied all of it")
+    bb.add_argument("--expect-used", type=int, help="with --erase: the bytes used that were confirmed (must not change)")
     bb.set_defaults(func=cmd_blackbox)
 
     s = sub.add_parser("serve", help="open the viewer")
