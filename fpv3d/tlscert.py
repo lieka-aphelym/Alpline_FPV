@@ -12,6 +12,10 @@ A phone that trusts a CA trusts whatever it signs. So the CA is limited by "name
 addresses and to localhost / *.local: even if its key left this computer, it could not pass for a bank or a mail
 site on the phone. CAs made before 30 Nov 2026 have no such limit; `limited()` tells, and `renew()` replaces one
 (the phone must then install the new one). The keys are readable by their owner only, and backups leave them out.
+
+The CA carries the device's name ("Alpline CA, my-pc"): with Alpline on a PC and on a Raspberry Pi, the phone's list
+of certificates showed the same "Alpline local CA (this PC only)" several times, with no way to tell which was which.
+`named()` tells whether a CA has its device's name; older ones are offered for renewal on the phone page.
 """
 from __future__ import annotations
 
@@ -19,6 +23,8 @@ import datetime as dt
 import ipaddress
 import json
 import os
+import re
+import socket
 from pathlib import Path
 
 from .locations import ROOT
@@ -35,6 +41,33 @@ def available() -> bool:
         return True
     except ImportError:
         return False
+
+
+OLD_CA_NAME = f"{APP_NAME} local CA (this PC only)"        # every CA made before 5 Dec 2026
+
+
+def device_name() -> str:
+    """This computer's network name, as the phone will show it in its list of certificates ("lieka", "DESKTOP-4F2")."""
+    name = re.sub(r"[^\w .-]", "", socket.gethostname().split(".")[0]).strip()[:40]
+    return name or "this computer"
+
+
+def ca_name(cert=None) -> str:
+    """The CA's name (common name), from this certificate or the one on disk; "" when there is none."""
+    from cryptography import x509
+    from cryptography.x509.oid import NameOID
+    if cert is None:
+        if not CA_CRT.exists():
+            return ""
+        cert = x509.load_pem_x509_certificate(CA_CRT.read_bytes())
+    names = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
+    return str(names[0].value) if names else ""
+
+
+def named(cert=None) -> bool:
+    """Does the CA carry its device's name? False for the old generic name, and when there is no CA on disk."""
+    name = ca_name(cert)
+    return bool(name) and name != OLD_CA_NAME
 
 
 def _key():
@@ -108,7 +141,7 @@ def _ca():
         return x509.load_pem_x509_certificate(CA_CRT.read_bytes()), _load_key(CA_KEY)
     DIR.mkdir(parents=True, exist_ok=True)
     key = _key()
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, f"{APP_NAME} local CA (this PC only)")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, f"{APP_NAME} CA, {device_name()}")])
     now = dt.datetime.now(dt.timezone.utc)
     cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
             .serial_number(x509.random_serial_number()).not_valid_before(now - dt.timedelta(days=1))
@@ -146,7 +179,7 @@ def ensure(ips) -> tuple:
     until = now + dt.timedelta(days=397)                 # browsers refuse server certificates valid for longer
     san = [x509.DNSName("localhost")] + [x509.IPAddress(ipaddress.ip_address(i)) for i in ips]
     cert = (x509.CertificateBuilder()
-            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, f"{APP_NAME} on this PC")]))
+            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, f"{APP_NAME} on {device_name()}")]))
             .issuer_name(ca_cert.subject).public_key(key.public_key()).serial_number(x509.random_serial_number())
             .not_valid_before(now - dt.timedelta(days=1)).not_valid_after(until)
             .add_extension(x509.SubjectAlternativeName(san), critical=False)
