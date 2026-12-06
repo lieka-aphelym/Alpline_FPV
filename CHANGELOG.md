@@ -4,6 +4,9 @@ What changed in each release of Alpline. Newest first.
 
 ## Unreleased
 
+- **A new PIN page on the phone**, in Alpline's dark look: large digits on the number keypad, one big *Open Alpline*
+  button, the computer's address and port shown below, and after a wrong PIN how many of the 10 tries are used. The
+  PIN check itself is unchanged.
 - **The project's address is now <https://github.com/lieka-aphelym/Alpline_FPV>**, and the online demo
   <https://lieka-aphelym.github.io/Alpline_FPV/>. GitHub sends the old repository address on to the new one, but the
   old demo address no longer opens: the links in the README, the installer and this changelog point to the new ones.

@@ -159,6 +159,26 @@ def test_phone_on_plain_http_goes_to_the_secure_page():
         server.SHARE.clear(); server.SHARE.update(old)
 
 
+def test_pin_page_escapes_what_the_request_sent():
+    """The PIN page shows the address and keeps the link's other parameters: all of it comes from the request, before
+    anyone is trusted, so none of it may become markup. It counts the wrong tries and never shows the PIN."""
+    old = dict(server.SHARE)
+    try:
+        server.SHARE.update(on=True, pin="424242")
+        server.PIN_TRIES.clear()
+        c = http.client.HTTPConnection("127.0.0.1", phone_port(), timeout=10)
+        c.request("GET", "/viewer/?scene=%22%3E%3Cscript%3Ex%3C/script%3E&k=1", headers={"Host": "<b>evil</b>:8000"})
+        r = c.getresponse(); page = r.read().decode(); c.close()
+        assert r.status == 401 and r.getheader("Content-Type").startswith("text/html")
+        assert "<script" not in page and "<b>evil" not in page and "&lt;b&gt;evil&lt;/b&gt;" in page
+        assert 'name="scene" value="&quot;&gt;&lt;script&gt;' in page
+        assert "Wrong PIN" in page and "1 of 10 tries used" in page and 'inputmode="numeric"' in page
+        assert "424242" not in page
+        assert "Wrong PIN" not in phone("GET", "/viewer/")[1].decode()      # no warning before a try
+    finally:
+        server.SHARE.clear(); server.SHARE.update(old); server.PIN_TRIES.clear()
+
+
 def test_pin_guessing_is_slowed_down():
     old = dict(server.SHARE)
     try:
