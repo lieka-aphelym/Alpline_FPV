@@ -521,21 +521,16 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return True
-            wrong = bool(q.get("k"))
+            wrong, n = bool(q.get("k")), 0
             if wrong:
                 phone_event(ip, "wrong PIN")
                 n = PIN_TRIES.get(ip, (0, 0))[0] + 1
                 PIN_TRIES[ip] = (0, time.time() + 60) if n >= 10 else (n, 0)
-            body = (f"<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>{APP_NAME}</title>"
-                    "<body style='font:16px system-ui;background:#07090c;color:#f2f5f8;padding:28px'>"
-                    f"<h2 style='font-family:monospace'>{APP_NAME.upper()}</h2><p>Type the PIN shown in the {APP_NAME} launcher on the computer "
-                    "(status bar, next to the phone address).</p>"
-                    f"{'<p style=color:#ff6b6b>Wrong PIN.</p>' if wrong else ''}"
-                    "<form method=get>" + "".join(f"<input type=hidden name='{html.escape(k)}' value='{html.escape(v[0])}'>"
-                                                  for k, v in q.items() if k != "k") +
-                    "<input name=k inputmode=numeric autocomplete=off autofocus "
-                    "style='font:24px monospace;width:8em;padding:6px'> "
-                    "<button style='font:18px monospace;padding:6px 12px'>open</button></form>").encode()
+            host = (self.headers.get("Host") or "").strip()
+            host = host[1:].split("]")[0] if host.startswith("[") else host.rsplit(":", 1)[0]   # the name, without the port
+            body = pin_page({k: v[0] for k, v in q.items() if k != "k"}, host or "this computer",
+                            self.server.server_address[1], self._tls(),
+                            n)
             self.send_response(401)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -1106,6 +1101,75 @@ def phone_event(ip: str, what: str) -> None:
 
 SHARE = {"on": False, "pin": None, "port": None, "https_port": None, "tls": None}   # set by serve(lan=True)
 _COOKIE_KEY = secrets.token_bytes(32)                 # new at every start: old cookies stop working with the old PIN
+
+
+# The page a phone sees before the PIN (design "A Instrument", chosen 6 Dec 2026). Nothing behind the PIN can be
+# loaded yet, so it carries its own style and the icon inline, uses the phone's own fonts and runs no script (the
+# page policy allows only the hashed scripts of viewer/). inputmode=numeric opens the phone's number keypad.
+_ICON = ('<svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#d52b1e"/>'
+         '<path d="M32 26.6 41 17.53 39.2 5 23 17.53Z" fill="#fff"/><path d="M36.68 34.7 40.03 47.03 51.78 51.74 49.03 31.44Z" '
+         'fill="#fff"/><path d="M27.32 34.7 14.97 31.44 5.02 39.26 23.97 47.03Z" fill="#fff"/>'
+         '<path d="M32 40.1 24.99 27.95H39.01Z" fill="#ffd60a"/></svg>')
+_PIN_CSS = """
+*{box-sizing:border-box}html{color-scheme:dark}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#070907;color:#e8eee5;
+ font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+header{display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-bottom:1px solid #2e372d}
+header svg{flex:none}
+.nm{font-weight:700;font-size:15px;letter-spacing:.22em}
+.st{margin-left:auto;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:7px 9px}
+.st.ok{color:#5be37d;background:#0e2815}.st.no{color:#ffb020;background:#2b2106}
+main{flex:1;display:flex;justify-content:center;padding:34px 18px 18px}
+.col{width:100%;max-width:400px;display:flex;flex-direction:column;gap:22px}
+.lb{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#a3ae9f}
+h1{margin:4px 0 6px;font-size:30px;line-height:1.1}
+p{margin:0;color:#c9d1c6}
+.warn{padding:12px 14px;background:#2b0f0b;border-left:4px solid #ff6a57}
+.warn b{display:block;color:#ff6a57;letter-spacing:.1em;text-transform:uppercase}.warn span{color:#f2d5d0;font-size:15px}
+form{display:flex;flex-direction:column;gap:22px}
+.field{display:flex;flex-direction:column;gap:8px}
+#k{width:100%;height:84px;margin:0;padding:0 16px;background:#0e120e;color:#f3f6f1;border:1px solid #5a6656;border-radius:0;
+ font-size:52px;font-weight:700;letter-spacing:.32em;outline:none;-webkit-appearance:none;appearance:none}
+#k:focus{border-color:#ffd23f;box-shadow:inset 0 0 0 1px #ffd23f}
+.bad #k{border-color:#ff6a57}
+.ticks{height:10px;background:repeating-linear-gradient(90deg,#5a6656 0 1px,transparent 1px 12px)}
+button{width:100%;height:64px;margin:0;border:0;border-radius:0;background:#ffd23f;color:#070907;font:inherit;font-size:18px;
+ font-weight:700;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible{outline:3px solid #e8eee5;outline-offset:3px}
+dl{margin:auto 0 0;padding-top:12px}
+dl div{display:grid;grid-template-columns:96px 1fr;border-top:1px solid #2e372d;padding:11px 0}
+dt{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#a3ae9f;align-self:center}
+dd{margin:0;font-size:14px;overflow-wrap:anywhere}
+@media (min-width:700px){main{padding-top:64px}dl{margin-top:8px}}
+"""
+
+
+def pin_page(hidden: dict, host: str, port: int, tls: bool, wrong_tries: int = 0) -> bytes:
+    """The PIN page. hidden = the link's other parameters, kept through the form; wrong_tries > 0 after a wrong PIN.
+    Every value that comes from the request is escaped: the page is shown before anyone is trusted."""
+    e = html.escape
+    status = '<span class="st ok">&#9632; Secure link</span>' if tls else '<span class="st no">&#9633; Not encrypted</span>'
+    warn = ("" if not wrong_tries else
+            f'<div class="warn" role="alert"><b>Wrong PIN</b><span>{wrong_tries} of 10 tries used. After 10, '
+            "this phone waits a minute.</span></div>")
+    fields = "".join(f'<input type="hidden" name="{e(k)}" value="{e(v)}">' for k, v in hidden.items())
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070907">'
+            f'<meta name="referrer" content="no-referrer"><title>{APP_NAME}: PIN</title>'
+            f'<link rel="icon" href="/favicon.ico"><style>{_PIN_CSS}</style></head><body>'
+            f'<header>{_ICON}<span class="nm mono">{APP_NAME.upper()}</span>{status}</header>'
+            f'<main><div class="col"><div><span class="lb">Access</span><h1>Type the PIN</h1>'
+            f'<p>It is on the computer, in the {APP_NAME} launcher\'s status bar, next to the phone address.</p></div>{warn}'
+            f'<form method="get"{" class=bad" if wrong_tries else ""}>{fields}<div class="field">'
+            '<label class="lb" for="k">PIN</label>'
+            '<input id="k" class="mono" name="k" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" '
+            'autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required autofocus>'
+            f'<div class="ticks" aria-hidden="true"></div></div><button type="submit">Open {APP_NAME}</button></form>'
+            f'<dl class="mono"><div><dt>Host</dt><dd>{e(host)}</dd></div>'
+            f'<div><dt>Port</dt><dd>{port}  {"https" if tls else "http"}</dd></div>'
+            '<div><dt>Kept</dt><dd>one year on this device</dd></div></dl>'
+            '</div></main></body></html>').encode()
 
 
 def pin_cookie(pin: str) -> str:
