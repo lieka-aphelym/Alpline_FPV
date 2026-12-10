@@ -76,8 +76,9 @@ def make_tile(kind, ke, kn, gsd):
             bl = buildings_at(E, N)
             h = h + (np.random.default_rng(ke * 7 + kn).random(h.shape) > 0.6) * 18 * (bl == 0)  # "trees"
             h = h + bl
-        with rasterio.open(p, "w", driver="GTiff", width=n, height=n, count=1, dtype="float32",
-                           crs="EPSG:2056", transform=tr) as d:
+        # like the real swissALTI3D files: tiled 128 x 128, LZW, -9999 for "no data" (the online build reads them itself)
+        with rasterio.open(p, "w", driver="GTiff", width=n, height=n, count=1, dtype="float32", crs="EPSG:2056",
+                           transform=tr, tiled=True, blockxsize=128, blockysize=128, compress="lzw", nodata=-9999) as d:
             d.write(h, 1)
     return p
 
