@@ -45,6 +45,10 @@ agency, read from its Geoplateforme (<https://data.geopf.fr>), under the
 asks for the source to be named: "IGN - BD ORTHO" and "IGN - RGE ALTI". The viewer shows these credits on such
 scenes.
 
+Online (the demo site's *Build a place* page), the browser reads the same swisstopo and IGN data itself: swissALTI3D,
+the SWISSIMAGE web-map tiles, RGE ALTI and BD ORTHO, with the same credits; its map is OpenStreetMap's (© OpenStreetMap
+contributors, ODbL) and its place search asks swisstopo and IGN.
+
 United States: the bare-ground heights of the USGS 3D Elevation Program (3DEP) and the NAIP aerial photo (USDA
 Farm Service Agency), read from The National Map's image services (<https://elevation.nationalmap.gov>,
 <https://imagery.nationalmap.gov>). USGS data are in the U.S. public domain (USGS "Copyrights and Credits" page,

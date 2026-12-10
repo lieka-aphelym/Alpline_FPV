@@ -116,8 +116,17 @@ the tag does that. `THIRD_PARTY.md` lists the libraries; update it when `require
 `tools/build_demo.py` puts it together with a copy of `viewer/` as plain static files and GitHub Pages serves them.
 The viewer already runs without the server (it reads the whole terrain file then); the script only changes the copy:
 `demo.js` stands in for `/api/mode.js`, `demo.css` hides what needs the app (live flight, downloads from the drone,
-battery, renaming), and "Locations" leads to the download page. `tests/test_demo.py` fails when a change to
-`viewer/index.html` stops those patches from applying. Pages must be switched on once in the repository settings
+battery, renaming), and "Places" leads to `build.html`, which is also the site's front page.
+
+`build.html` and `online/` come from `demo/web/`, copied over the viewer copy: it builds a place in the browser, with
+no server, in Switzerland and France only (swisstopo and IGN let web pages read their data; Copernicus and WorldCover
+do not). It is lighter than the app on purpose: heights at 5 m, photo about 2 m, the signal shadows as the app
+computes them (`online/shadows.js` is a port of `los_ceilings` in `fpv3d/los.py`), no surroundings, buildings, drone
+zones or roads. The place is kept in the browser's Cache Storage and `online/serve.js` hands it to the viewer (a
+service worker would be neater, but embedded browsers and private windows refuse them). `tests/test_webbuild.py` runs
+the builder in Node against `tests/mock_stac.py` and compares its heights and shadows with the app's; the photo needs
+a real browser and is only checked by hand. `tests/test_demo.py` fails when a change to `viewer/index.html` stops the
+patches from applying. Pages must be switched on once in the repository settings
 (Pages, source: GitHub Actions). Try it locally:
 `python tools/build_demo.py --scenes data/scenes --pick <a scene> --out _site`, then `python -m http.server` in `_site`.
 

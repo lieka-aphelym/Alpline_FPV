@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070907">
+<title>Alpline online: build a place</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="online/web.css">
+<script src="demo.js"></script>
+<script src="js/core/theme.js"></script>
+</head>
+<!-- Alpline online (step 2 of "Browser-only Alpline"): pick a point in Switzerland or France, the browser fetches the
+     heights and the photo, computes the signal shadows, keeps the place on this device and opens it in FLY. -->
+<body class="webBuild">
+<aside id="wb" aria-label="Build a place">
+  <header>
+    <h1>Alpline <small class="by">online</small></h1>
+  </header>
+  <p class="lede">Pick where you fly. The browser builds the place (terrain, photo, signal shadows) and opens it ready to fly.
+    Switzerland and France.</p>
+
+  <section>
+    <h2>1. Where</h2>
+    <div class="row">
+      <label class="vh" for="wbQ">Find a place</label>
+      <input id="wbQ" type="search" placeholder="A place, or a position: 46.433 6.970" autocomplete="off">
+      <button type="button" id="wbHere" title="Use this device's position (the browser asks first)">My position</button>
+    </div>
+    <ul id="wbResults" class="results" hidden></ul>
+    <p class="hint">Or click on the map. Searching sends what you type to swisstopo and to IGN.</p>
+    <dl class="pt">
+      <dt>Point</dt><dd id="wbPt" class="mono">none yet</dd>
+      <dt>Data</dt><dd id="wbSrc">–</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>2. Size</h2>
+    <div class="seg" role="radiogroup" aria-label="Size of the area">
+      <label><input type="radio" name="wbSize" value="600"><span>1.2 km</span></label>
+      <label><input type="radio" name="wbSize" value="1200" checked><span>2.4 km</span></label>
+      <label><input type="radio" name="wbSize" value="2500"><span>5 km</span></label>
+    </div>
+    <p class="hint" id="wbCost">–</p>
+    <label class="field"><span>Name</span><input id="wbName" type="text" maxlength="60" placeholder="My spot"></label>
+  </section>
+
+  <section>
+    <button type="button" id="wbGo" class="go" disabled>Build and fly</button>
+    <div id="wbProg" hidden>
+      <div class="ph" data-ph="heights"><span>Heights</span><i><b></b></i><em></em></div>
+      <div class="ph" data-ph="photo"><span>Photo</span><i><b></b></i><em></em></div>
+      <div class="ph" data-ph="shadows"><span>Signal shadows</span><i><b></b></i><em></em></div>
+      <p id="wbMsg" class="hint" role="status" aria-live="polite"></p>
+      <button type="button" id="wbStop">Stop</button>
+    </div>
+    <p id="wbErr" class="err" role="alert" hidden></p>
+  </section>
+
+  <section>
+    <h2>Places on this device</h2>
+    <ul id="wbMine" class="mine"></ul>
+    <p class="hint">Kept in this browser only. Clearing the site's data removes them.</p>
+  </section>
+
+  <footer>
+    <p>Lighter than the app: heights at 5 m (the app goes to 0.5 m), no surroundings, buildings or drone zones yet.
+      For those, and the radio and drone over USB, <a id="wbGet" href="#">get Alpline for Windows</a>.</p>
+    <p><a href="index.html">Open the ready-made demo place</a></p>
+    <p class="credits">Heights and photos: © swisstopo; IGN, RGE ALTI and BD ORTHO, Licence Ouverte 2.0. Map: © OpenStreetMap contributors.</p>
+  </footer>
+</aside>
+<main id="wbMap" aria-label="Map: click to choose the point"></main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="online/page.js"></script>
+</body>
+</html>
