@@ -4,6 +4,11 @@ What changed in each release of Alpline. Newest first.
 
 ## Unreleased
 
+- **Alpline online builds a place in the browser**, with nothing to install: on the demo site, pick a point in
+  Switzerland or France (map, search or your position), and the browser fetches the heights and the aerial photo from
+  swisstopo or IGN, computes the signal shadows and opens the place in *Fly*, ready for a training flight, the signal
+  shadows on. Lighter than the app: heights at 5 m, no surroundings, buildings or drone zones yet. A 2.4 km place takes
+  about 5 to 12 MB and 10 to 30 s; it stays on that device only.
 - **A new PIN page on the phone**, in Alpline's dark look: large digits on the number keypad, one big *Open Alpline*
   button, the computer's address and port shown below, and after a wrong PIN how many of the 10 tries are used. The
   PIN check itself is unchanged.
