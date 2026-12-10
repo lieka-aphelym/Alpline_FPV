@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 def test_demo_is_put_together_from_a_built_scene():
     """The demo holds the viewer, the chosen scene and its index; the copy no longer asks the server for its mode,
-    hides what needs the app, says it is a demo and sends "Locations" to the download page. The source viewer is
+    hides what needs the app, says it is the online version and sends "Places" to the page that builds a place in the
+    browser, which the front page opens. The source viewer is
     left as it was (if viewer/index.html changes so that a patch no longer applies, the script stops and says so:
     this test then fails before the demo does)."""
     import build_demo
@@ -33,7 +34,11 @@ def test_demo_is_put_together_from_a_built_scene():
     assert (out / "demo" / "scenes" / "spot" / "terrain.f32").exists()
     assert json.loads((out / "demo" / "scenes" / "index.json").read_text(encoding="utf-8")) == [
         {"name": "spot", "title": "A spot", "tracks": 1}]
-    assert "demo/viewer/index.html?scene=spot" in (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="build.html"' in page and '<script src="online/serve.js"></script>' in page
+    assert "build.html" in (out / "demo" / "viewer" / "map.html").read_text(encoding="utf-8")
+    for f in ("build.html", "online/serve.js", "online/builder.js", "online/shadows.js", "online/tiff.js", "online/page.js"):
+        assert (out / "demo" / "viewer" / f).exists(), f
+    assert "demo/viewer/build.html" in (out / "index.html").read_text(encoding="utf-8")
     assert (out / ".nojekyll").exists()
     assert (ROOT / "viewer" / "index.html").read_text(encoding="utf-8") == src_page      # the source is untouched
 
