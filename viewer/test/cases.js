@@ -10,6 +10,7 @@ import { telName } from '../js/view/hud.js';
 import { createBatteryWatch } from '../js/battery/batwarn.js';
 import { turnRate, predict, glideLeft, GLIDE_MS } from '../js/drone/glide.js';
 import { createLinkWatch } from '../js/drone/linkwatch.js';
+import { around, between, heading, tilt, balanceText, clock, envelope } from '../js/motion/pose.js';
 import { flightKind, flightLabel, flightWhen, groupFlights } from '../js/view/flightlist.js';
 import { shortDay, splitName, placeTitle, zoneDays, zoneWord, placeState } from '../js/map/places.js';
 import { contourSegments, ringStep, spotHeights, placeLabel, clampView, fmtCoord, smoothGrid, steepness, contourInterval, hillshade } from '../js/view/flatmap.js';
@@ -419,6 +420,20 @@ test('places page: names, days, zones and the state of each place', () => {
   eq(placeState({ built: true, brief: { zones_fetched: '2026-11-25 10:23' } }, now)[0], 'BUILT');
   eq(placeState({ built: true, brief: { zones_fetched: '2026-11-10 10:23' } }, now)[0], 'ZONES OLD', 'over a week: refresh before flying');
   eq(placeState({ built: false }, now)[0], 'NOT BUILT'); eq(placeState({ error: 'bad yaml' }, now)[1], 'bad');
+});
+
+test('motion page: orientation, heading and words', () => {
+  const near = (a, b, what) => ok(Math.abs(a - b) < 1e-3, `${what}: ${a} is not ${b}`);
+  const yaw = (d) => [0, Math.sin(d * Math.PI / 360), 0, Math.cos(d * Math.PI / 360)], roll = (d) => [0, 0, -Math.sin(d * Math.PI / 360), Math.cos(d * Math.PI / 360)];
+  near(heading(between(yaw(0), yaw(90), 0.5)) * 180 / Math.PI, 45, 'half of a left turn');
+  near(tilt(between(roll(0), roll(80).map((v) => -v), 0.5)), 40, 'the short way, even with the opposite sign');
+  near(tilt(roll(180)), 180, 'upside down'); near(tilt(yaw(120)), 0, 'turning flat is not a tilt');
+  eq(heading([Math.SQRT1_2, 0, 0, Math.SQRT1_2]), null, 'nose straight up: no heading');
+  eq(around(99, 100, 50), [49, 49, 0], 'after the end'); eq(around(-1, 100, 50), [0, 1, 0]);
+  eq(clock(67.34), '1:07.3'); eq(clock(59.99), '0:59.9');
+  ok(/front left motor works at 53 % and the rear left at 35 %/.test(balanceText([43, 47, 35, 53])), 'names the two motors');
+  ok(/about the same/.test(balanceText([40, 41, 39, 43])), 'an even drone'); eq(balanceText(null), '');
+  eq(envelope([1, 5, 2, 9, 0, 3], 0, 6, 3), [[1, 5], [2, 9], [0, 3]], 'a short peak is kept');
 });
 
 // ------------------------------------------------------------ runner

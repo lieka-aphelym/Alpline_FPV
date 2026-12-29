@@ -26,6 +26,7 @@ POST /api/jobs/<id>/cancel      stop a running build
 POST /api/zones {scene}         download the current drone no-fly zones for one scene
 POST /api/pilot {scene,lat,lon} move the pilot point (live flight: takeoff point) and rebuild
 GET  /api/battery/packs · /api/battery/flight?id=   battery: packs with health and advice, one flight's series
+GET  /api/motion/files · file?id= · flight?id=&n=    saved blackbox logs without GPS: how the drone moved (motion page)
 POST /api/battery/pack {id?, name, cells, capacity, chemistry, retired, note} · assign {flights, pack} · charger {flight, mah}
      · note {pack, kind, text, when?, flight?} · delete-pack {id} · delete-note {id} (deletes: this PC only)
 GET  /api/share · /api/ca.crt   phone sharing: addresses + PIN (this PC only) · the private CA for https
@@ -589,6 +590,16 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
                         return self._json(battery.load_flight(q.get("id", "")))
                     except (OSError, ValueError):
                         return self._json(dict(error="no battery data for this flight"), 404)
+                if u.path in ("/api/motion/files", "/api/motion/file", "/api/motion/flight"):
+                    from . import motion
+                    try:
+                        res = (motion.files() if u.path.endswith("files") else motion.read_file(q.get("id", ""))
+                               if u.path.endswith("file") else motion.read_flight(q.get("id", ""), int(q.get("n", "1"))))
+                    except ValueError as ex:
+                        return self._json(dict(error=str(ex)), 404)
+                    except ImportError:
+                        return self._json(dict(error="reading blackbox logs needs the orangebox library: pip install orangebox"), 501)
+                    return self._bin(json.dumps(res, separators=(",", ":")).encode(), "application/json", {"Cache-Control": "no-store"})
                 if u.path == "/api/state":
                     from .trash import list_deleted
                     from . import mode

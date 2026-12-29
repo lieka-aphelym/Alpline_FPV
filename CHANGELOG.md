@@ -4,6 +4,10 @@ What changed in each release of Alpline. Newest first.
 
 ## Unreleased
 
+- **Motion replay, for tiny whoops and indoor flights.** A blackbox without GPS now shows how the drone moved: the drone
+  in 3D as it turned (also at 1/4 and 1/10 speed), the work of each motor, the sticks, and the rotation, battery and
+  signal over time. It says when one motor works much harder than another in calm flight. Open it from *Review*, under
+  *Blackbox (USB)*. It shows movements only: without GPS a log does not know where the drone was.
 - **Alpline online builds a place in the browser**, with nothing to install: on the demo site, pick a point in
   Switzerland or France (map, search or your position), and the browser fetches the heights and the aerial photo from
   swisstopo or IGN, computes the signal shadows and opens the place in *Fly*, ready for a training flight, the signal
