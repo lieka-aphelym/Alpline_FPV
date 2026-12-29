@@ -122,6 +122,11 @@ def link_frame(rssi, lq, snr=8, tx_power_idx=3):
     return encode(0x14, struct.pack(">BBBbBBBBBb", r, r, int(lq), int(snr), 0, 6, tx_power_idx, r, int(lq), int(snr)))
 
 
+def attitude_frame(roll, pitch, yaw):
+    k = 3.141592653589793 / 180 * 10000                      # Betaflight sends -180 to 180 degrees
+    return encode(0x1E, struct.pack(">hhh", *(int(round(((a + 180) % 360 - 180) * k)) for a in (pitch, roll, yaw))))
+
+
 def battery_frame(volt, amp, mah, pct):
     return encode(0x08, struct.pack(">HH", int(volt * 10), int(amp * 10)) + int(mah).to_bytes(3, "big") + bytes([int(pct)]))
 

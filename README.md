@@ -260,7 +260,8 @@ Plug the drone in with its USB cable (no battery needed), close Betaflight Confi
 
 **No GPS on the drone** (a tiny whoop)? *Flights without GPS: motion replay*, under the download button, replays every saved
 log in 3D: how the drone turned, its motors, sticks, battery and signal. Reading a log takes about 4 seconds per minute of
-flight the first time.
+flight the first time. *Motion live*, linked there, shows the same drone while you fly it, from the radio's telemetry
+(radio on USB in VCP mode; a Telem Ratio of 1:2 in ExpressLRS makes it smooth).
 
 Downloading again skips flights already added (`logs/blackbox/added.txt`). The drone stays in drive mode until you unplug
 it. GPS must be among the logged fields (Configurator → Blackbox).

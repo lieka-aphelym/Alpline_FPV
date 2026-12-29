@@ -9,9 +9,9 @@ POST /api/refresh-all           update every scene in the background  body: {"mo
 POST /api/build                 build a scene in the background  body: {"name": "...", "resolution": 5}
 POST /api/client-error          a page's error, added to logs/errors.txt  body: {"page", "message", "stack"}
 POST /api/simtrack              save a simulator training flight as a track  body: {"scene", "name", "csv"}
-GET  /api/live/ports | /api/live/state?since=N&screen=<page id>   live telemetry (radio USB serial), any number of screens
+GET  /api/live/ports | /api/live/state?since=N&screen=<page id>&turns=N   live telemetry (radio USB serial), any number of screens
 GET  /api/devices               USB devices now: Betaflight drones (blackbox fill), radios, busy ports (field page)
-POST /api/live/start {scene, source: serial|replay, port | track, speed, replace?} (409 while a link runs) · /api/live/stop {save}
+POST /api/live/start {scene|null, source: serial|replay, port|track, speed, replace?} (409 while a link runs) · /api/live/stop {save}
 POST /api/blackbox {scene?}     download the blackbox from a Betaflight drone on USB, add its flights (background job)
 POST /api/blackbox/erase {step}  "check": may the drone's blackbox be erased (copied in full)? "erase" + used: do it (job)
 POST /api/delete                delete a location (moved to deleted/)  body: {"name"}, or one flight: {"scene", "flight"}
@@ -650,7 +650,8 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
                     return self._bin(jpg, "image/jpeg")
                 if u.path == "/api/live/state":
                     from .live import LINK
-                    return self._json(LINK.snapshot(int(q.get("since", 0) or 0), q.get("screen")))
+                    return self._json(LINK.snapshot(int(q.get("since", 0) or 0), q.get("screen"),
+                                                    int(q["turns"]) if q.get("turns", "").isdigit() else None))
                 if u.path == "/api/live/ports":
                     from .live import list_ports
                     try:
@@ -817,8 +818,9 @@ def make_handler(scenes_dir: Path, cache_dir: Path):
 
         def _post_live_start(self, b, u):
             from .live import LINK
-            scene = b.get("scene", "")
-            if not re.match(r"^[\w-]+$", scene) or not (scenes_dir / scene / "scene.json").exists():
+            # no place at all (null, sent on purpose): the live view of a drone without GPS, from the radio only
+            scene = None if "scene" in b and b["scene"] is None and b.get("source") == "serial" else b.get("scene") or ""
+            if scene is not None and (not re.match(r"^[\w-]+$", scene) or not (scenes_dir / scene / "scene.json").exists()):
                 return self._json(dict(error="unknown scene"), 400)
             if LINK.running and not b.get("replace"):     # another screen is flying: follow it, never cut it
                 return self._json(dict(error="a flight is already live on another screen", running=True,

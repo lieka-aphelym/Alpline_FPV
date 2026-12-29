@@ -73,7 +73,8 @@ def main():
     out = DATA / "logs" / "checks"; out.mkdir(parents=True, exist_ok=True)
     pages = [("checks", "/viewer/test/index.html", None), ("map", "/viewer/map.html", "#map .leaflet-pane"),
              ("share", "/viewer/share.html", None), ("packs", "/viewer/packs.html", "#flights"),
-             ("motion", "/viewer/motion.html", "#logs")]
+             ("motion", "/viewer/motion.html", "#logs"),
+             ("motionlive", "/viewer/motionlive.html", "#state")]
     if scene:
         pages += [("viewer", f"/viewer/?scene={scene}", "LOADED"),
                   ("viewer lite", f"/viewer/?scene={scene}&mode=lite", "LOADED")]

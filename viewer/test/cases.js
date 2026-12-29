@@ -10,7 +10,7 @@ import { telName } from '../js/view/hud.js';
 import { createBatteryWatch } from '../js/battery/batwarn.js';
 import { turnRate, predict, glideLeft, GLIDE_MS } from '../js/drone/glide.js';
 import { createLinkWatch } from '../js/drone/linkwatch.js';
-import { around, between, heading, tilt, balanceText, clock, envelope } from '../js/motion/pose.js';
+import { around, between, heading, tilt, balanceText, clock, envelope, fromAngles, countOver, createPlayer } from '../js/motion/pose.js';
 import { flightKind, flightLabel, flightWhen, groupFlights } from '../js/view/flightlist.js';
 import { shortDay, splitName, placeTitle, zoneDays, zoneWord, placeState } from '../js/map/places.js';
 import { contourSegments, ringStep, spotHeights, placeLabel, clampView, fmtCoord, smoothGrid, steepness, contourInterval, hillshade } from '../js/view/flatmap.js';
@@ -434,6 +434,28 @@ test('motion page: orientation, heading and words', () => {
   ok(/front left motor works at 53 % and the rear left at 35 %/.test(balanceText([43, 47, 35, 53])), 'names the two motors');
   ok(/about the same/.test(balanceText([40, 41, 39, 43])), 'an even drone'); eq(balanceText(null), '');
   eq(envelope([1, 5, 2, 9, 0, 3], 0, 6, 3), [[1, 5], [2, 9], [0, 3]], 'a short peak is kept');
+});
+
+test('motion live: angles from the radio, an even pace, turns counted once', () => {
+  const near = (a, b, what, e = 1e-3) => ok(Math.abs(a - b) < e, `${what}: ${a} is not ${b}`);
+  const turn = ([x, y, z, w], [a, b, c]) => {                        // a vector turned by a quaternion
+    const t = [2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)];
+    return [a + w * t[0] + y * t[2] - z * t[1], b + w * t[1] + z * t[0] - x * t[2], c + w * t[2] + x * t[1] - y * t[0]];
+  };
+  const nose = [0, 0, -1], right = [1, 0, 0];
+  near(turn(fromAngles(90, 0, 0), right)[1], -1, 'roll right: the right side points down');
+  near(turn(fromAngles(0, 90, 0), nose)[1], -1, 'nose down: the nose points down');
+  near(turn(fromAngles(0, 0, 90), nose)[0], 1, 'heading east: the nose points right');
+  const both = fromAngles(30, 40, 120);
+  near(turn(both, nose)[1], -Math.sin(40 * Math.PI / 180), 'the pitch is the slope of the nose, whatever the roll');
+  near(heading(both) * 180 / Math.PI, -120, 'and the heading stays the heading');
+  near(tilt(fromAngles(180, 0, 77)), 180, 'upside down', 0.01);
+  const n = countOver(); [0, 130, 110, 130, 50, 170, 0].forEach(n); eq(n(0), 2, 'a wobble is not a second turn');
+  const p = createPlayer(); eq(p.at(5), null, 'nothing before the first angle');
+  p.add([[1, 10, 0, 0, 0]], 100); p.add([[2, 10.1, 40, 0, 0]], 100.1);
+  near(tilt(p.at(100.05 + p.late)), 20, 'half-way between two angles'); near(tilt(p.at(200)), 40, 'then it keeps the last one');
+  p.add([[3, 10.2, 40, 0, 0]], 100.9); near(tilt(p.at(100.05 + p.late)), 20, 'one late answer hardly moves the clock', 5);
+  for (let i = 0; i < 80; i++) p.add([[4 + i, 11 + i, 0, 0, 0]], 101 + i, 1); ok(p.late > 1.1, 'a slow radio is played later, not in jumps');
 });
 
 // ------------------------------------------------------------ runner

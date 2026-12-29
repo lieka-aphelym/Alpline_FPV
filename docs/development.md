@@ -56,7 +56,7 @@ skips it once. Settings for all of these are in `pyproject.toml`.
   zoom levels, and the real window at its smallest size: panels inside and apart, long texts never resize it.
 - **Warnings:** 33 situations with a fake hill, clock and sound: what the warning says (climb, turn, outside the map, weak signal) and what you hear in each mode (sentence once, climb sound repeating, "Climb" after three, muted groups silent, the lost tone). Needs [Node](https://nodejs.org); without it open `http://localhost:8000/viewer/test/` while Alpline runs. Run them after changing `viewer/js/drone/warn.js`.
 - **Motion** (`test_motion.py`): the orientation from the gyro (each axis the right way round, flips, the slow correction by
-  the accelerometer), knocks, uneven motors, a blackbox without GPS read from end to end, and ids that cannot leave
+  the accelerometer), knocks, uneven motors, a blackbox without GPS read from end to end, the live angles without a place, and ids that cannot leave
   `logs/blackbox/`.
 - **Browser:** opens the checks page, the map, the share page, the packs page, the motion page and your first location in Full and Lite, and lists page errors. Screenshots in `logs/checks/`. Failed downloads (no internet) are noted, not counted as errors.
 
@@ -74,7 +74,7 @@ launcher/         the launcher, one file per page
   server.py         starting / stopping the local server, opening Alpline windows
   widgets.py        buttons, tooltips, pills, the logo animation;  style.py  colours, fonts, scaling
   common.py         paths, settings, small helpers;  main.py  start-up
-viewer/           the pages (index = 3D viewer, map, packs, motion, share, offline), sw.js, manifest
+viewer/           the pages (index = 3D viewer, map, packs, motion, motionlive, share, offline), sw.js, manifest
   css/              one stylesheet per page + theme.css (the look) + mobile.css
   js/core/          shared by every page: theme, tabs, text escaping, network, environment
   js/view/          the 3D viewer: app.js (scene, loading, playback), trackmath.js (speed, times),

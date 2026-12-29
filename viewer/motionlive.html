@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070907">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Alpline motion live</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/pro.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/motion.css">
+<script src="/api/mode.js"></script>
+<script src="js/core/theme.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/OrbitControls.js": "./vendor/OrbitControls.js"
+} }
+</script>
+</head>
+<body class="motionPage subpage">
+<header id="topbar">
+  <h1 title="Alpline">Alpline <small>motion</small></h1>
+  <span class="grow"></span>
+  <nav id="modes" aria-label="Pages">
+    <a class="mode" href="map.html" title="Your places"><span class="k">0</span><span class="w">Places</span></a>
+    <a class="mode" href="index.html?mode=prepare" title="Can I fly here? Video reach, no-fly zones, my setup"><span class="k">1</span><span class="w">Prepare</span></a>
+    <a class="mode" href="index.html?mode=fly" title="The field page: radio, recording, GPS, battery, warnings"><span class="k">2</span><span class="w">Fly</span></a>
+    <a class="mode" href="index.html?mode=review" title="Your flights: replay, readouts, pack"><span class="k">3</span><span class="w">Review</span></a>
+  </nav>
+  <span class="grow"></span>
+</header>
+<main>
+  <h2 class="pageTitle">Motion live</h2>
+  <p class="lead">The drone moving as you fly it, from the radio's telemetry. No GPS needed: made for tiny whoops. Nothing is
+    recorded here: after the flight, the blackbox shows it finer in the <a href="motion.html">motion replay</a>.</p>
+  <div class="moGrid">
+    <aside aria-label="Radio">
+      <div class="lbl">Radio</div>
+      <div id="setup">
+        <label>Port <select id="port"></select></label>
+        <div class="acts"><button id="connect" class="primary">Connect</button><button id="refresh">Refresh</button></div>
+      </div>
+      <div id="running" class="hidden"><p id="source"></p><button id="stop">Disconnect</button></div>
+      <p id="msg" class="muted" role="status"></p>
+      <div class="lbl">Warnings</div>
+      <label>Battery <select id="cells"><option value="1">1S</option><option value="2">2S</option><option value="3">3S</option><option value="4">4S</option><option value="6">6S</option></select></label>
+      <label class="row"><input type="checkbox" id="voice" checked> Say battery and signal warnings</label>
+      <label class="row"><input type="checkbox" id="follow" checked> Camera follows the nose</label>
+    </aside>
+    <section aria-label="Live view">
+      <div id="state" role="status"><b id="stateText"></b> <span id="stateMore"></span></div>
+      <div id="view"><canvas id="gl" aria-label="The drone in 3D"></canvas><div id="tilt" class="tx"></div></div>
+      <div id="tiles"></div>
+      <p id="slow" class="hidden"></p>
+    </section>
+  </div>
+</main>
+<script type="module" src="js/motion/live.js"></script>
+</body>
+</html>

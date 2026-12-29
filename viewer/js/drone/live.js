@@ -273,6 +273,7 @@ export function initLive({ S, scene3, camera, controls, toWorld, demHeight, sign
     $('liveFollowRun').classList.toggle('hidden', !here);
     $('liveRunningTxt').innerHTML = here
       ? `<b>A flight is live here</b> (${esc(linkLabel(j))}), started on another screen. Follow it to see the drone and hear the warnings on this one.`
+      : !j.scene ? '<b>The motion live view is using the radio.</b> <a href="motionlive.html">Open it</a> to follow or stop it.'
       : `<b>A flight is live in ${esc(j.scene || 'another location')}.</b> <a href="?scene=${encodeURIComponent(j.scene || '')}">Open it</a> to follow it.`;
   }
   async function follow() {
