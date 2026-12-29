@@ -1,16 +1,14 @@
 // fpv3d — the motion page: a blackbox flight without GPS (a tiny whoop) replayed in 3D: the drone as it turned, the
 // push of each motor, the sticks, and the rotation, motors, battery and signal over time.
 // Data: GET /api/motion/files, file?id= (reads the log the first time), flight?id=&n= (fpv3d/motion.py).
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { esc } from '../core/esc.js';
 import { getJSON } from '../core/net.js';
 import { COL, fit } from '../battery/batchart.js';
-import { around, valueAt, between, heading, tilt, balanceText, clock, envelope } from './pose.js';
+import { around, valueAt, between, tilt, balanceText, clock, envelope } from './pose.js';
+import { createDrone, MOTOR_COL } from './drone3d.js';
 
 const $ = (id) => document.getElementById(id);
-const st = { files: [], open: null, busy: false, n: 0, d: null, t: 0, playing: false, speed: 1, last: 0, yaw: 0, seq: 0 };
-const MOTOR_COL = ['#ff8a5c', '#4cc9f0', '#b388ff', '#3ddc84'];      // rear right, front right, rear left, front left
+const st = { files: [], open: null, busy: false, n: 0, d: null, t: 0, playing: false, speed: 1, last: 0, seq: 0 };
 const AXIS_COL = ['#ff8a5c', '#4cc9f0', '#b388ff'];                  // roll, pitch, yaw
 
 // ------------------------------------------------------------------------------------------------ the list of logs
@@ -54,52 +52,15 @@ async function openFlight(id, n) {
   let d;
   try { d = await getJSON(`/api/motion/flight?${q({ id, n })}`); } catch (e) { hint(`This flight could not be opened: ${e.message}`, true); return; }
   if (seq !== st.seq) return;                                       // another flight was picked meanwhile
-  Object.assign(st, { open: id, n, d, t: 0, yaw: heading(d.q[0]) ?? 0 });
+  Object.assign(st, { open: id, n, d, t: 0 });
   history.replaceState(null, '', `?${q({ log: id, n })}`);
   hint(''); $('stage').classList.remove('hidden');
   drawList(); drawFacts(); resize(); show();
 }
 
 // ------------------------------------------------------------------------------------------------ the drone in 3D
-const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true });
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-const orbit = new OrbitControls(camera, $('gl'));
-orbit.enablePan = false; orbit.minDistance = 3; orbit.maxDistance = 14;
-camera.position.set(0, 2.6, 5.6);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445044, 2.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); scene.add(sun);
-const world = new THREE.Group();                                    // turned against the nose when the camera follows it
-scene.add(world);
-const grid = new THREE.GridHelper(16, 16, 0x7d8a78, 0x4b5648); grid.position.y = -1.9; world.add(grid);
-
-const drone = new THREE.Group(); world.add(drone);
-const push = [];                                                    // one column per motor: its height is the motor's work
-(function build() {
-  const mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
-  const frame = mat(0xb9c4b4), dark = mat(0x3a423a), nose = mat(0xffd23f);
-  const box = (w, h, l, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); drone.add(b); return b; };
-  box(0.62, 0.16, 0.95, dark, 0, 0, 0);
-  box(0.44, 0.24, 1.0, frame, 0, -0.2, 0.05);                       // the battery, underneath
-  box(0.36, 0.34, 0.42, nose, 0, 0.24, -0.24).rotation.x = -0.35;   // the camera's canopy: yellow is the front
-  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([x, z], m) => {     // Betaflight's order: 1 rear right … 4 front left
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 10, 40), z < 0 ? nose : frame);
-    ring.rotation.x = Math.PI / 2; ring.position.set(x * 0.78, 0, z * 0.78); drone.add(ring);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: MOTOR_COL[m], transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
-    disc.rotation.x = -Math.PI / 2; disc.position.copy(ring.position); drone.add(disc);
-    const arm = box(0.1, 0.07, 0.9, dark, x * 0.42, 0, z * 0.42); arm.rotation.y = Math.atan2(x, z);
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 12).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: MOTOR_COL[m] }));
-    col.position.copy(ring.position); drone.add(col); push.push(col);
-  });
-}());
-
-function resize() {
-  const w = $('view').clientWidth, h = $('view').clientHeight;
-  if (!w || !h) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-  drawCharts();
-}
+const whoop = createDrone($('view'), $('gl'));
+function resize() { if (whoop.resize()) drawCharts(); }
 
 // ------------------------------------------------------------------------------------------------ the charts
 let base = null;                                                    // the charts without the cursor
@@ -156,11 +117,7 @@ function show() {
   const d = st.d;
   if (!d) return;
   const [i, j, f] = around(st.t, d.rate, d.n), qn = between(d.q[i], d.q[j], f);
-  drone.quaternion.set(...qn);
-  st.yaw = heading(qn) ?? st.yaw;
-  world.rotation.y = $('follow').checked ? -st.yaw : 0;
-  const mo = d.motors ? d.motors.map((s) => valueAt(s, st.t, d.rate)) : [0, 0, 0, 0];
-  push.forEach((c, m) => { c.visible = !!d.motors; c.scale.y = Math.max(0.02, mo[m] / 100 * 1.6); });
+  whoop.show(qn, d.motors?.map((s) => valueAt(s, st.t, d.rate)), $('follow').checked);
   $('sticks').classList.toggle('hidden', !d.sticks);
   if (d.sticks) {                                                   // mode 2: throttle and yaw left, pitch and roll right
     const [r, p, y, t] = d.sticks.map((s) => valueAt(s, st.t, d.rate)), at = (v) => 30 + 25 * Math.min(1, Math.max(-1, v));
@@ -201,7 +158,7 @@ function frame(now) {
     if (st.t >= st.d.facts.seconds) play(false);
   }
   st.last = now;
-  orbit.update(); renderer.render(scene, camera);
+  whoop.render();
 }
 
 $('play').addEventListener('click', () => play(!st.playing));

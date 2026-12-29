@@ -3,11 +3,13 @@
   - the orientation: each axis turns the right way round, a full flip ends level, a slope at the start is seen, and a
     slightly wrong gyro is corrected by the accelerometer
   - the facts: flips, knocks, uneven motors; a log too short or without gyro is left out
+  - the live view: the radio's angles without a place, nothing recorded, and no start by accident
   - a blackbox read from end to end and kept; ids that cannot leave logs/blackbox/; the server's addresses"""
 import json
 import math
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -116,6 +118,59 @@ def test_a_blackbox_without_gps_from_end_to_end():
         motion.ROOT = was
 
 
+def test_live_angles_without_a_place():
+    from fpv3d import crsf, live
+
+    class Port:
+        """The radio's USB port: one more angle every 20 ms, as bytes that do not stop at the end of a message."""
+        def __init__(self):
+            self.n, self.buf = 0, b""
+
+        @property
+        def in_waiting(self):
+            return len(self.buf)
+
+        def read(self, size):
+            if not self.buf:
+                time.sleep(0.02)
+                self.n += 1
+                self.buf = crsf.attitude_frame(self.n, -20, 350) + crsf.battery_frame(4.2, 1.5, 12, 80)
+            out, self.buf = self.buf[:size], self.buf[size:]
+            return out
+
+        def close(self):
+            pass
+
+    root, was = Path(tempfile.mkdtemp()), live.ROOT
+    live.ROOT = root
+    link = live.LiveLink()
+    link._open_port = lambda port: Port()
+    try:
+        link.start(None, "serial", port="COM9")
+        end = time.time() + 10
+        while time.time() < end and link.snapshot(turns=0)["turn_age"] is None or len(link.snapshot(turns=0)["turns"]) < 10:
+            assert time.time() < end
+            time.sleep(0.05)
+        s = link.snapshot(turns=0)
+        n, _, roll, pitch, yaw = s["turns"][4]
+        assert (n, roll, pitch, yaw) == (5, 5, -20, 350) and s["running"] and s["scene"] is None and s["csv"] is None
+        assert s["latest"]["voltage"] == 4.2 and s["turn_age"] < 1 and 0.01 < s["turn_every"] < 0.2
+        assert [a[0] for a in link.snapshot(turns=7)["turns"]][0] == 8        # only what the page has not seen yet
+        assert "turns" not in link.snapshot()                                # the other pages do not carry them
+    finally:
+        link.stop()
+        live.ROOT = was
+    assert not list(root.rglob("*")), "nothing is recorded without a place"
+
+
+def test_live_without_a_place_is_asked_for_on_purpose():
+    from test_server import jreq
+    assert jreq("POST", "/api/live/start", {"source": "serial", "port": "COM9"})[0] == 400         # a place forgotten
+    assert jreq("POST", "/api/live/start", {"scene": None, "source": "replay"})[0] == 400
+    assert jreq("POST", "/api/live/start", {"scene": None, "source": "serial"})[0] == 400          # no port
+    assert jreq("GET", "/api/live/state?turns=0")[1]["turns"] == []
+
+
 def test_the_server_answers():
     from test_server import _server
     root, was = Path(tempfile.mkdtemp()), motion.ROOT
@@ -128,6 +183,7 @@ def test_the_server_answers():
             raise AssertionError("an id outside the folder was accepted")
         except urllib.error.HTTPError as e:
             assert e.code == 404
+        assert b"live.js" in urllib.request.urlopen(f"{base}/viewer/motionlive.html").read()
         assert b"motion.js" in urllib.request.urlopen(f"{base}/viewer/motion.html").read()
     finally:
         motion.ROOT = was

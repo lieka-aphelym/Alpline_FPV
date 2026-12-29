@@ -7,6 +7,9 @@ One link at a time, run in a background thread by the local server:
 
 Everything received is recorded to logs/live/<scene>/<scene>_live_<date>_<time>.csv, which becomes a
 normal track of the scene when the link is stopped with "save".
+
+Without a scene (a tiny whoop, no GPS: viewer/motionlive.html) the link gives the drone's angle, battery and signal
+as they arrive and records nothing: the blackbox holds the same movements, much finer.
 """
 from __future__ import annotations
 
@@ -55,18 +58,22 @@ class LiveLink:
         self.seq = 0
         self.last_frame = None
         self.last_gps = None
-        self.gaps = dict(frame=[], gps=[])   # recent intervals between messages (s): the usual rate of this radio
+        self.turns = []            # the last angles: [number, second, roll, pitch, yaw]
+        self.turn_seq = 0
+        self.last_turn = None
+        self.gaps = dict(frame=[], gps=[], turn=[])   # recent intervals between messages (s): the usual rate of this radio
 
     # ------------------------------------------------------------ control
-    def start(self, scene: str, source: str, port: str = None, replay_file: Path = None, speed: float = 1.0):
+    def start(self, scene: str | None, source: str, port: str = None, replay_file: Path = None, speed: float = 1.0):
         self.stop()
         with self.lock:
             self.reset()
             self.state.update(status="connecting", source=source, scene=scene, port=port, started=time.time())
-            stamp = time.strftime("%Y-%m-%d_%H%M")
-            out = ROOT / "logs" / "live" / scene / f"{scene}_live_{stamp}{'_replay' if source == 'replay' else ''}.csv"
-            out.parent.mkdir(parents=True, exist_ok=True)
-            self.state["csv"] = str(out)
+            if scene:
+                stamp = time.strftime("%Y-%m-%d_%H%M")
+                out = ROOT / "logs" / "live" / scene / f"{scene}_live_{stamp}{'_replay' if source == 'replay' else ''}.csv"
+                out.parent.mkdir(parents=True, exist_ok=True)
+                self.state["csv"] = str(out)
         self.stop_ev.clear()
         target = self._run_serial if source == "serial" else self._run_replay
         args = (port,) if source == "serial" else (replay_file, speed)
@@ -93,6 +100,13 @@ class LiveLink:
                 self.last_frame = now
                 kind = f.pop("kind")
                 self.latest.update(f)
+                if kind == "attitude":
+                    if self.last_turn is not None:
+                        self._gap("turn", now - self.last_turn)
+                    self.last_turn = now
+                    self.turn_seq += 1
+                    self.turns.append([self.turn_seq, round(now - t0, 3), round(f["roll"], 1), round(f["pitch"], 1), round(f["yaw"], 1)])
+                    del self.turns[:-100]
                 if kind != "gps":
                     continue
                 if self.last_gps is not None:
@@ -122,6 +136,8 @@ class LiveLink:
         return round(g[len(g) // 2], 2) if len(g) >= 3 else None
 
     def _open_csv(self):
+        if not self.state["csv"]:
+            return None, None
         f = open(self.state["csv"], "w", newline="", encoding="utf-8")
         w = csv.writer(f)
         w.writerow(COLS)
@@ -150,7 +166,9 @@ class LiveLink:
         try:
             while not self.stop_ev.is_set():
                 try:
-                    data = ser.read(512)
+                    # without a place the movement itself is shown: take each angle the moment it arrives, a read of
+                    # 512 bytes would hand them over in lots of a tenth of a second
+                    data = ser.read(512 if self.state["scene"] else getattr(ser, "in_waiting", 0) or 1)
                 except Exception as ex:                    # cable pulled, radio switched off: try to get it back
                     ser = self._reconnect(ser, port, ex)
                     if ser is None:
@@ -160,13 +178,15 @@ class LiveLink:
                     self._handle(p.feed(data), w, t0)
                     with self.lock:
                         self.state.update(frames=p.frames, bad=p.bad, bytes=self.state["bytes"] + len(data))
-                    fh.flush()
+                    if fh:
+                        fh.flush()
         finally:
             try:
                 ser and ser.close()
             except Exception:                              # noqa: BLE001 - already gone
                 pass
-            fh.close()
+            if fh:
+                fh.close()
 
     def _reconnect(self, ser, port, why):
         """The port stopped answering. Keep the flight open (the recording, the map) and reopen the port every second;
@@ -259,9 +279,10 @@ class LiveLink:
 
     SCREEN_S = 3.0            # a page that has not asked for this long no longer counts as watching
 
-    def snapshot(self, since: int = 0, screen: str = None):
+    def snapshot(self, since: int = 0, screen: str = None, turns: int = None):
         """The link's state and the GPS samples after `since`. `screen` is the asking page's id: the pages that asked
-        in the last few seconds are the screens showing the flight (the computer, a phone, a spotter's phone)."""
+        in the last few seconds are the screens showing the flight (the computer, a phone, a spotter's phone).
+        `turns`: also the angles after that number (the live view of a drone without GPS)."""
         now = time.monotonic()
         with self.lock:
             if screen:
@@ -281,6 +302,10 @@ class LiveLink:
             st["frame_every"] = self._usual("frame")
             st["seq"] = self.seq
             st["samples"] = [s for s in self.samples[-2000:] if s["seq"] > since]
+            if turns is not None:
+                st["turns"] = [a for a in self.turns if a[0] > turns]
+                st["turn_age"] = None if self.last_turn is None else round(now - self.last_turn, 2)
+                st["turn_every"] = self._usual("turn")
         return st
 
 

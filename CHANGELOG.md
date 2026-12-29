@@ -8,6 +8,10 @@ What changed in each release of Alpline. Newest first.
   in 3D as it turned (also at 1/4 and 1/10 speed), the work of each motor, the sticks, and the rotation, battery and
   signal over time. It says when one motor works much harder than another in calm flight. Open it from *Review*, under
   *Blackbox (USB)*. It shows movements only: without GPS a log does not know where the drone was.
+- **Motion live: a tiny whoop in 3D while you fly it**, from the radio's telemetry, with its battery, current, signal and
+  mode, and spoken warnings when the battery or the signal gets low. No GPS and no place needed. Open it from *Motion
+  replay*. It moves smoothly with a Telem Ratio of 1:2 in ExpressLRS (about 8 angles a second, measured on a whoop);
+  with less, the page says so. Nothing is recorded: the blackbox has the same flight, finer.
 - **Alpline online builds a place in the browser**, with nothing to install: on the demo site, pick a point in
   Switzerland or France (map, search or your position), and the browser fetches the heights and the aerial photo from
   swisstopo or IGN, computes the signal shadows and opens the place in *Fly*, ready for a training flight, the signal

@@ -40,6 +40,47 @@ export function tilt([x, , z]) {
   return Math.acos(Math.min(1, Math.max(-1, 1 - 2 * (x * x + z * z)))) * 180 / Math.PI;
 }
 
+/** the attitude Betaflight sends to the radio (degrees: roll right +, nose down +, heading clockwise) as a quaternion
+ *  in the page's axes. Betaflight turns by the heading first, then the pitch, then the roll. */
+export function fromAngles(roll, pitch, yaw) {
+  const k = Math.PI / 360, sr = Math.sin(roll * k), cr = Math.cos(roll * k), sp = Math.sin(pitch * k), cp = Math.cos(pitch * k),
+    sy = Math.sin(-yaw * k), cy = Math.cos(-yaw * k);
+  const x = sr * cp * cy - cr * sp * sy, y = cr * sp * cy + sr * cp * sy, z = cr * cp * sy - sr * sp * cy, w = cr * cp * cy + sr * sp * sy;
+  return [-y, z, -x, w];                                            // x forward, y left, z up  ->  x right, y up, z back
+}
+
+/** counts how often the drone went upside down: past 120 degrees, and back under 60 before the next one counts */
+export function countOver() {
+  let over = false, n = 0;
+  return (deg) => { if (!over && deg > 120) { over = true; n++; } else if (over && deg < 60) over = false; return n; };
+}
+
+/** Plays angles that arrive unevenly at an even pace, a little late. add() takes the server's [number, second, roll,
+ *  pitch, yaw]; at(now) gives the attitude for this moment, or null before the first one. Times in seconds. */
+export function createPlayer() {
+  let list = [], shift = null, late = 0.25;
+  return {
+    get late() { return late; },
+    reset() { list = []; shift = null; late = 0.25; },
+    add(turns, now, every) {
+      for (const [, t, r, p, y] of turns) list.push({ t, q: fromAngles(r, p, y) });
+      if (list.length > 60) list = list.slice(-60);
+      if (!turns.length) return;
+      const s = now - turns.at(-1)[1];                               // this page's clock against the server's
+      shift = shift === null || s < shift ? s : shift + (s - shift) * 0.01;      // the quickest answer is the truest
+      if (every) late += (Math.min(1.3, Math.max(0.2, every * 1.3 + 0.1)) - late) * 0.1;
+    },
+    at(now) {
+      if (!list.length) return null;
+      const t = now - shift - late;
+      let i = list.length - 1;
+      while (i > 0 && list[i].t > t) i--;
+      const a = list[i], b = list[i + 1];
+      return b && t > a.t ? between(a.q, b.q, (t - a.t) / (b.t - a.t)) : a.q;
+    },
+  };
+}
+
 export const MOTORS = ['rear right', 'front right', 'rear left', 'front left'];      // Betaflight's order, 1 to 4
 
 /** what the motors' averages in calm flight say, or '' when the log is too short to tell */
