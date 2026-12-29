@@ -34,6 +34,11 @@ What changed in each release of Alpline. Newest first.
   download or an erase.
 - **The chosen flight is readable on the phone.** In *Review*, the selected row showed a yellow name on a yellow
   background; it now looks as on the computer: a bar on the left and the name in yellow.
+- **Deleting or restoring a place happens whole or not at all.** When a file of the place was open in another program,
+  a deletion stopped half-way and the place could be neither deleted nor restored. Now nothing changes, and a message
+  says to close that program and try again. A place left half deleted by an older version can be restored.
+- **`deleted --purge` removes single flights too.** They stayed in `deleted/` for ever; `deleted` now lists them as
+  well. Trying to restore a flight as a place says how to bring it back (`add-log`).
 
 ## 1.4.3 (December 2026)
 
