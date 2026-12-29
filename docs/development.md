@@ -55,7 +55,10 @@ skips it once. Settings for all of these are in `pyproject.toml`.
 - **Launcher** (`test_launcher.py`): USB detection (drone, radio, busy, unplugged during a download), map groups and
   zoom levels, and the real window at its smallest size: panels inside and apart, long texts never resize it.
 - **Warnings:** 33 situations with a fake hill, clock and sound: what the warning says (climb, turn, outside the map, weak signal) and what you hear in each mode (sentence once, climb sound repeating, "Climb" after three, muted groups silent, the lost tone). Needs [Node](https://nodejs.org); without it open `http://localhost:8000/viewer/test/` while Alpline runs. Run them after changing `viewer/js/drone/warn.js`.
-- **Browser:** opens the checks page, the map, the share page, the packs page and your first location in Full and Lite, and lists page errors. Screenshots in `logs/checks/`. Failed downloads (no internet) are noted, not counted as errors.
+- **Motion** (`test_motion.py`): the orientation from the gyro (each axis the right way round, flips, the slow correction by
+  the accelerometer), knocks, uneven motors, a blackbox without GPS read from end to end, and ids that cannot leave
+  `logs/blackbox/`.
+- **Browser:** opens the checks page, the map, the share page, the packs page, the motion page and your first location in Full and Lite, and lists page errors. Screenshots in `logs/checks/`. Failed downloads (no internet) are noted, not counted as errors.
 
 Viewer code: `app.js` (scene, replay, panel), `hud.js` (info box), `links.js` (radio editor), `rename.js` (rename / delete), `warn.js` (warnings), `live.js`, `sim.js`, `detail.js`. `drone.js` draws the drone icon (live link indicator, training box, build card, share page, empty pages). Full / Lite / phone is decided once in `theme.js` and handed to the modules by `env.js`. The logo animation (spin-up when a page opens, spinning while something loads or builds) is in `theme.css`; the launcher plays frames made from it by `tools/render_logo_frames.py`. The logo itself (an edelweiss-propeller) is drawn by `tools/make_brand.py`, which writes every file in `viewer/brand/` and the `FLOWER` line of `theme.js`: change the geometry there, then run both tools.
 
@@ -71,12 +74,12 @@ launcher/         the launcher, one file per page
   server.py         starting / stopping the local server, opening Alpline windows
   widgets.py        buttons, tooltips, pills, the logo animation;  style.py  colours, fonts, scaling
   common.py         paths, settings, small helpers;  main.py  start-up
-viewer/           the pages (index = 3D viewer, map, packs, share, offline), sw.js, manifest
+viewer/           the pages (index = 3D viewer, map, packs, motion, share, offline), sw.js, manifest
   css/              one stylesheet per page + theme.css (the look) + mobile.css
   js/core/          shared by every page: theme, tabs, text escaping, network, environment
   js/view/          the 3D viewer: app.js (scene, loading, playback), trackmath.js (speed, times),
                     colouring.js (path colours), terrain_shaders.js, camera, markers, links, video
-  js/battery/ js/drone/ js/sim/ js/map/   one folder per topic
+  js/battery/ js/drone/ js/motion/ js/sim/ js/map/   one folder per topic
   brand/ vendor/    logo and icons; three.js (minified) and leaflet (works offline)
 tests/  tools/  docs/  packaging/
 data/             your files (never in git)

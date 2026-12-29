@@ -22,9 +22,15 @@ def svb(v: int) -> bytes:
     return uvb(((v << 1) ^ (v >> 31)) & 0xFFFFFFFF)       # zigzag, as Betaflight writes it
 
 
-def header(firmware="4.5.1", battery=False, gps=True, start=None):
+MOTION = [f"gyroADC[{a}]" for a in range(3)] + [f"accSmooth[{a}]" for a in range(3)] + [f"motor[{a}]" for a in range(4)]
+
+
+def header(firmware="4.5.1", battery=False, gps=True, start=None, motion=False):
     extra = ",vbatLatest,amperageLatest,rcCommand[3]" if battery else ""
     k = 3 if battery else 0
+    s = 0                                                        # signed fields: the motion ones, always last
+    if motion:
+        extra, s = extra + "," + ",".join(MOTION), len(MOTION)
     lines = [
         "Product:Blackbox flight data recorder by Nicholas Sherlock",
         "Data version:2",
@@ -36,11 +42,11 @@ def header(firmware="4.5.1", battery=False, gps=True, start=None):
         "vbatcellvoltage:330,350,430",
         "currentSensor:0,170",
         f"Field I name:loopIteration,time{extra}",
-        "Field I signed:0,0" + ",0" * k,
-        "Field I predictor:0,0" + ",0" * k,
-        "Field I encoding:1,1" + ",1" * k,
-        "Field P predictor:6,2" + ",0" * k,
-        "Field P encoding:9,0" + ",1" * k,
+        "Field I signed:0,0" + ",0" * k + ",1" * s,
+        "Field I predictor:0,0" + ",0" * (k + s),
+        "Field I encoding:1,1" + ",1" * k + ",0" * s,
+        "Field P predictor:6,2" + ",0" * (k + s),
+        "Field P encoding:9,0" + ",1" * k + ",0" * s,
         "Field G name:time,GPS_numSat,GPS_coord[0],GPS_coord[1],GPS_altitude,GPS_speed,GPS_ground_course",
         "Field G signed:0,0,1,1,0,0,0",
         "Field G predictor:10,0,7,7,0,0,0",
@@ -67,10 +73,11 @@ def pack_state(s, seconds, cells, r_cell, cap_mah, used):
 
 
 def flight(lat0, lon0, alt_m, seconds=30, gps_hz=10, main_hz=50, alt_unit=0.1, firmware="4.5.1", battery=None, gps=True,
-           start=None):
+           start=None, motion=None):
     """One log: a circle of 60 m radius around (lat0, lon0) climbing 40 m.
-    battery: dict(cells, r_cell (ohm), cap_mah, glitch=False) adds vbatLatest / amperageLatest / throttle."""
-    out = bytearray(header(firmware, bool(battery), gps, start))
+    battery: dict(cells, r_cell (ohm), cap_mah, glitch=False) adds vbatLatest / amperageLatest / throttle.
+    motion: a function of the second giving (gyro x3 in deg/s, acc x3 in g, motors x4 in %), as a whoop logs them."""
+    out = bytearray(header(firmware, bool(battery), gps, start, bool(motion)))
     used = 0.0
     home = (round(lat0 * 1e7), round(lon0 * 1e7))
     it, t_us = 0, 0
@@ -96,6 +103,9 @@ def flight(lat0, lon0, alt_m, seconds=30, gps_hz=10, main_hz=50, alt_unit=0.1, f
             if battery.get("glitch") and it % 97 == 50:            # the spikes real logs have
                 v, a_ = v + 9, a_ + 150
             out += uvb(round(v * 100)) + uvb(round(a_ * 100)) + uvb(1000 + round(th * 1000))
+        if motion:
+            gyro, acc, mot = motion(t_us / 1e6)
+            out += b"".join(svb(round(x)) for x in (*gyro, *(a * 2048 for a in acc), *(48 + 19.99 * p for p in mot)))
         it += 1
         t_us += step
     out += b"E" + bytes([255]) + b"End of log\x00"
