@@ -309,13 +309,13 @@ def cmd_delete(a):
             sys.exit("cancelled")
     try:
         delete_location(a.name, Path(a.scenes))
-    except FileNotFoundError as ex:
+    except OSError as ex:                                  # no such place, or a file in use
         sys.exit(str(ex))
 
 
 def cmd_restore(a):
     from .trash import list_deleted, restore_location
-    if not a.what:
+    if a.what is None:
         rows = list_deleted()
         if not rows:
             print("nothing in deleted/")
@@ -326,20 +326,24 @@ def cmd_restore(a):
         return
     try:
         restore_location(a.what, Path(a.scenes))
-    except (FileNotFoundError, FileExistsError) as ex:
+    except OSError as ex:
         sys.exit(str(ex))
 
 
 def cmd_deleted(a):
-    from .trash import list_deleted, purge
+    from .trash import list_deleted, list_deleted_flights, purge
     if a.purge:
         n = purge(a.older_than or 0)
-        print(f"{n} deleted location(s) removed for good")
+        print(f"{n} deleted location(s) and flight(s) removed for good")
         return
     rows = list_deleted()
     for r in rows:
         print(f"  {r['folder']:40} {r.get('title', '')}  (deleted {r.get('deleted', '?')})")
-    print(f"{len(rows)} in deleted/. Restore: python -m fpv3d restore <name>. Empty: python -m fpv3d deleted --purge")
+    flights = list_deleted_flights()
+    for r in flights:
+        print(f"  {r['folder']:40} a single flight: its log brings it back, with add-log  (deleted {r.get('deleted', '?')})")
+    print(f"{len(rows)} location(s) and {len(flights)} flight(s) in deleted/. "
+          "Restore: python -m fpv3d restore <name>. Empty: python -m fpv3d deleted --purge")
 
 
 def cmd_tidy(a):
@@ -513,8 +517,8 @@ def main(argv=None):
     rs = sub.add_parser("restore", help="restore a deleted location (no argument = list them)")
     rs.add_argument("what", nargs="?", help="location name or deleted/ folder")
     rs.set_defaults(func=cmd_restore)
-    dl = sub.add_parser("deleted", help="list deleted locations, or --purge them for good")
-    dl.add_argument("--purge", action="store_true", help="permanently remove the deleted locations")
+    dl = sub.add_parser("deleted", help="list deleted locations and flights, or --purge them for good")
+    dl.add_argument("--purge", action="store_true", help="permanently remove the deleted locations and flights")
     dl.add_argument("--older-than", type=float, metavar="DAYS", help="with --purge: only those deleted more than DAYS ago")
     dl.set_defaults(func=cmd_deleted)
 

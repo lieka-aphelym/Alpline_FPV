@@ -199,5 +199,5 @@ On the places page, choose the place and *Delete* on its card (or *Settings → 
 python -m fpv3d delete my_spot             # asks for confirmation (-y to skip)
 python -m fpv3d restore                    # list what can be restored
 python -m fpv3d restore my_spot
-python -m fpv3d deleted --purge            # empty deleted/ for good (--older-than 30 = only old ones)
+python -m fpv3d deleted --purge            # empty deleted/ for good, single flights included (--older-than 30 = only old ones)
 ```
